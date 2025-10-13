@@ -1,0 +1,11 @@
+cryptography
+pydantic
+pywin32
+pandas[all]
+numpy
+keyring
+psutil
+python-decouple
+requests
+tkintertable
+win11toast
