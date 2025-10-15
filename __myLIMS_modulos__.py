@@ -1,8 +1,16 @@
-import requests, keyring, json, sys, os, pandas as pd, traceback
+import requests, keyring, json, sys, os, pandas as pd, traceback, re
+from win11toast import notify
 from tkinter import filedialog
 from datetime import datetime
+from time import sleep
+from time import time
+from git import Repo
 
 wd = os.path.dirname(os.path.realpath(__file__))
+file_name = os.path.basename(__file__)
+
+tags = sorted(Repo(wd).tags, key=lambda t: t.commit.committed_datetime)
+version_actual = tags[-1].name if tags else None
 
 #Excepciones para interrupción
 class ExcepcionDeMuestra(Exception):
@@ -19,6 +27,46 @@ class ExcepcionDeCodigo(Exception):
 
 def FormatoExcepcion(e):
     return f'{traceback.format_exc()}__________________\nExcepción:\t{sys.exc_info()[0]}\nMensaje:\t{e}\nInfo:\t\t{e.__traceback__}\n__________________\n'
+
+
+def MensajeInicial(filename, funcion_log=None, funcion_print=print, config=None):
+
+    funcion_print(f'-------------------------\n'+
+                  f'Programa {filename} - Versión: {version_actual} - venv: {sys.prefix != sys.base_prefix}\n'+
+                  f'Versión Python: {sys.version}\n'+
+                  f"Fecha Actual: {datetime.now().strftime('%a %d/%m %H:%M:%S')}\n"+
+                #   f"Fecha Actual: {datetime.now().strftime('%a %-d de %B %H:%M:%S')}\n"+
+                #   f'Dirección Objetivo para myLIMS: {init_url}\n'+
+                  f'-------------------------\n')
+    
+    if funcion_log != None and config != None:
+        funcion_log(f"Config:\n{'\n'.join(f'- {x}: {y}' for x,y in config.items())}"+
+                    f'-------------------------\n')
+
+    sleep(3)
+
+def api_get(endpoint, APIdomain, token):
+    #Enviar solicitud GET a la API
+    out = requests.get(APIdomain+endpoint, 
+                    headers = {
+                        "Content-Type": "application/json",
+                        "x-access-key": token
+                    })
+    return out
+
+def api_post(endpoint, body, APIdomain, token, funcion_print=print):
+    out = requests.post(
+        APIdomain + endpoint,
+        headers={
+            "Content-Type": "application/json",
+            "x-access-key": token
+        },
+        data=body
+    )
+    if funcion_print != None:
+        funcion_print(body)
+        
+    return out
 
 
 def parse_account(value):
@@ -66,7 +114,7 @@ def process_practicante(df,maestro_dict):
                     "Attribute": None, "InfoGroupId": 102},
 
                     {"InfoId": 11268, 
-                    "DisplayValue": "N/A" if row["Lugar de Muestreo"] == "N-A" else row["Lugar de muestreo"], 
+                    "DisplayValue": "N/A" if row["Lugar de Muestreo"] == "N-A" else row["Lugar de Muestreo"], 
                     "Attribute": None, "InfoGroupId": 2},
 
                     {"InfoId": 11269, 
@@ -154,17 +202,18 @@ def GetConfig(dirConfig):
         for items in lineas:
             
             llave = items[0].replace(" ","").replace("\t","")
-            valor = ":".join(items[1:]).replace(" ","").replace("\t","")
+
+            valor = re.sub(r'^[ \t]+', '', ":".join(items[1:]))
             
             try:
                 configDict[llave] = int(valor)
             except ValueError:
                 configDict[llave] = valor
 
-            if "true" in str(valor).lower() or "verdadero" in str(valor).lower():
+            if str(valor).lower() in ("true", "verdadero"):
                 configDict[llave] = True
-            
-            if "false" in str(valor).lower() or "falso" in str(valor).lower():
-                configDict[llave] = False 
+
+            if str(valor).lower() in ("false", "falso"):
+                configDict[llave] = False
 
     return configDict

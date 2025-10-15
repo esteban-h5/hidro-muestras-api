@@ -3,7 +3,16 @@
 paisActual            :   Chile
 
 #URL principal donde la API accedera
-api-url               :   https://hidrolab.mylimsweb.cloud/api/v2/
+api-url         :   https://hidrolab.mylimsweb.cloud/api/v2/
 
 #Nombre de excel con muestras a crear
-ExcelEntrada          :   Base de datos implementación ADL.xlsx
+ExcelEntrada    :   Base de datos implementación ADL.xlsx
+
+#Nombre columna Tabla comparativa
+HojaTC          :   Maestro Tabla comparativa
+
+#Nombre columna con Informacion de muestras
+HojaIM          :   Muestras
+
+#Nombre columna con Análisis
+HojaA           :   Análisis

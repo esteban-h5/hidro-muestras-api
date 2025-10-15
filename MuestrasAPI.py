@@ -7,34 +7,22 @@ token = keyring.get_password('mylims_app', 'secret7')
 file_path = os.path.join(wd,"") #Excel entrada
 nombreLOG = os.path.join(wd,"log", f"reporte_{fecha}" )
 
+eprint = print
+
 try:
     config = GetConfig( dirConfig=os.path.join(wd,"config.txt") )
     try:
         paisActual      =   config["paisActual"].replace("é","e").replace("ú","u").lower()
         APIdomain       =   config["api-url"] 
 
+        ExcelEntrada    =   config["ExcelEntrada"]
+        HojaTC          =   config["HojaTC"]
+        HojaIM          =   config["HojaIM"]
+        HojaA           =   config["HojaA"]
+
     except KeyError as e:
         raise (f"Error en archivo de configuración, falta el valor de {e}\n\nEnter para cerrar...")
-
-    if not os.path.exists(file_path):
-        print("Archivo Excel no encontrado, seleccionar...")
-        file_path = filedialog.askopenfilename(
-            title="Selecciona el archivo excel 'Base de datos'",
-            initialdir=wd,
-            filetypes=[("Excel files", "*.xlsx *.xls")]
-        )
-        
-        if not file_path:  # si el usuario cierra sin seleccionar
-            input("No se seleccionó ningún archivo. Enter para salir...")
-            exit(1)
-            
-        # input("EL archivo \"Base de datos implementación ADL.xlsx\" no existe en el directorio actual. Enter para salir...")
-        # exit(1)
-
-    if not token:
-        input("No se encontro token de API. Enter para cerrar...")
-        exit(1)
-
+    
     if not os.path.isdir( os.path.join(wd,"log") ): os.mkdir(os.path.join(wd,"log"))
 
     def eprint(string="", end="\n"):
@@ -57,12 +45,32 @@ try:
         log_file = open(nombreLOG+".txt", "a")
         sys.stderr = log_file
 
+    MensajeInicial(file_name, funcion_print=eprint, config=config, funcion_log=logprint)
+    ExcelEntrada = os.path.join(wd,ExcelEntrada)
+
+    if not os.path.exists(ExcelEntrada):
+        print("Archivo Excel no encontrado, seleccionar...")
+        ExcelEntrada = filedialog.askopenfilename(
+            title="Selecciona el archivo excel 'Base de datos'",
+            initialdir=wd,
+            filetypes=[("Excel files", "*.xlsx *.xls")]
+        )
+        
+        if not ExcelEntrada:  # si el usuario cierra sin seleccionar
+            input("No se seleccionó ningún archivo. Enter para salir...")
+            exit(1)
+            
+    if not token:
+        input("No se encontro token de API. Enter para cerrar...")
+        exit(1)
+
     eprint("[Leyendo Excel]")
 
     try:
-        practicante_df = pd.read_excel(file_path, sheet_name='Muestras')
-        analisis_df = pd.read_excel(file_path, sheet_name='Análisis')
-        maestro_df = pd.read_excel(file_path, sheet_name='Maestro Tabla comparativa')
+
+        practicante_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM)
+        analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA)
+        maestro_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC)
         
     except ValueError as e:
         input(e)
@@ -91,35 +99,13 @@ try:
 
     eprint("[Creando muestras con API]")
 
-    def api_get(endpoint):
-        #Enviar solicitud GET a la API
-        out = requests.get(api_url+endpoint, 
-                        headers = {
-                            "Content-Type": "application/json",
-                            "x-access-key": token
-                        })
-        return out
-
-    def api_post(endpoint, body):
-        out = requests.post(
-            api_url + endpoint,
-            headers={
-                "Content-Type": "application/json",
-                "x-access-key": token
-            },
-            data=body
-        )
-        eprint(body)
-        return out
-
     total_lista = len(lista_solicitud)
-
     df_salida = practicante_df.copy()
 
     for n, (idx, solicitud) in enumerate(lista_solicitud.items(), start=1):
         eprint(f"{n}/{len(lista_solicitud)}")
 
-        data_api = api_post("samples", body=solicitud)
+        data_api = api_post("samples", body=solicitud, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)
         
         if status < 200 or status >= 300:
