@@ -84,21 +84,22 @@ def parse_account(value):
 # Function to process Practicante sheet and extract main information
 def process_practicante(df,maestro_dict):
     records = []
+    # input(df.columns)
     for _, row in df.iterrows():
         try:
             record = {
-                "PK": str(row["ID de muestra"]),
+                "PK": str(row["N.°"]),
                 "Identification": str(row["Identificación de muestra"]),
                 "ControlIdentification": None,
                 "TakenDateTime": None,
                 "SampleTypeId": row["Matriz"],
-                "ServiceCenterId": 20,
+                "ServiceCenterId": 25, # MTY
                 "CollectionPointId": None,
-                "PriceListId": 51,
+                "PriceListId": 107, # MTY
                 "ConclusionTime": None,
                 "ConclusionTimeFixed": False,
                 "AccountId": row["Empresa"],
-                "RelatedAccountId": parse_account(row["Cuenta Relacionada"]),
+                "RelatedAccountId": parse_account(row["Cuenta relacionada"]),
                 "SampleReasonId": parse_account(row["Motivo"]),#"N/A" if not str(row["Motivo"]).isdigit() else (None if int(row["Motivo"]) == 0 else int(row["Motivo"])),
                 "ReferenceKey": None,
                 "SyncPortal": True,
@@ -108,58 +109,65 @@ def process_practicante(df,maestro_dict):
                 "groupId": None,
                 "UpdateTermAndPrice": True,
                 "Infos": [
+                    # Cliente solicitante
+                    {"InfoId": 14596, # MTY
+                    "DisplayValue": "N/A" if row["Cliente solicitante"] == "N-A" else row["Cliente solicitante"], 
+                    "Attribute": 0, "InfoGroupId": 102}, # SCL:"Atribute None" MTY: None
 
-                    {"InfoId": 13139, 
-                    "DisplayValue": "N/A" if row["Cliente solicitante (en caso de ser consultora)"] == "N-A" else row["Cliente solicitante (en caso de ser consultora)"], 
-                    "Attribute": None, "InfoGroupId": 102},
-
+                    # Lugar de Muestreo
                     {"InfoId": 11268, 
-                    "DisplayValue": "N/A" if row["Lugar de Muestreo"] == "N-A" else row["Lugar de Muestreo"], 
+                    "DisplayValue": "N/A" if row["Lugar de muestreo"] == "N-A" else row["Lugar de muestreo"], 
                     "Attribute": None, "InfoGroupId": 2},
 
+                    # Punto de muestreo
                     {"InfoId": 11269, 
                     "DisplayValue": "N/A" if row["Punto de muestreo"] == "N-A" else row["Punto de muestreo"], 
                     "Attribute": None, "InfoGroupId": 2},
 
+                    # Dirección de muestreo
                     {"InfoId": 11270, 
                     "DisplayValue": "N/A" if row["Dirección de muestreo"] == "N-A" else row["Dirección de muestreo"], 
                     "Attribute": None, "InfoGroupId": 2},
 
-                    {"InfoId": 13098, 
-                    "DisplayValue": "N/A" if row["Proyecto"] == "N-A" else row["Proyecto"], 
+                    # Estado
+                    {"InfoId": 14569, 
+                    "DisplayValue": None if row["Estado"] == "N-A" else row["Estado"], 
                     "Attribute": None, "InfoGroupId": 2},
 
-                    {"InfoId": 11262, 
-                    "DisplayValue": None if row["Región"] == "Pendiente" else row["Región"], 
+                    # Municipio
+                    {"InfoId": 14570, 
+                    "DisplayValue": None if row["Municipio"] == "Pendiente" else row["Municipio"], 
                     "Attribute": None, "InfoGroupId": 2},
 
-                    {"InfoId": 11209, 
-                    "DisplayValue": None if row["Comuna"] == "Pendiente" else row["Comuna"], 
-                    "Attribute": None, "InfoGroupId": 2},
+                    # Formato informe Siralab
+                    {"InfoId": 14566, 
+                    "DisplayValue": "N/A" if row["Siralab"] == "N-A" or row["Siralab"] == "" else row["Siralab"], 
+                    "Attribute": None, "InfoGroupId": 102}, #Vacio?
 
-                    {"InfoId": 11263, 
-                    "DisplayValue": "N/A" if row["ETFA"] == "N-A" else row["ETFA"], 
-                    "Attribute": 2, "InfoGroupId": 102},
+                    # Instrumento ambiental
+                    # {"InfoId": 13097,  
+                    # "DisplayValue": "N/A" if row["Instrumento ambiental"] == "N-A" else row["Instrumento ambiental"], 
+                    # "Attribute": None, "InfoGroupId": 2},
 
-                    {"InfoId": 13097, 
-                    "DisplayValue": "N/A" if row["Instrumento ambiental"] == "N-A" else row["Instrumento ambiental"], 
-                    "Attribute": None, "InfoGroupId": 2},
-
+                    #
                     {"InfoId": 13145, 
                     "DisplayValue": "N/A" if row["Tipo de muestreo"] == "N-A" else row["Tipo de muestreo"], 
                     "Attribute": None, "InfoGroupId": 2},
 
+                    #
                     {"InfoId": 13609, 
                     "DisplayValue": "N/A" if row["Consultora?"] == "N-A" else row["Consultora?"], 
                     "Attribute": 2, "InfoGroupId": 102},
 
+                    #
                     {"InfoId": 11044, 
-                    "DisplayValue": None if row["Coordenadas"] == "N-A" else row["Coordenadas"], 
+                    "DisplayValue": "" if row["Coordenadas"] == "N-A" else row["Coordenadas"], 
                     "Attribute": 0, "InfoGroupId": 2},
 
+                    # Responsabilidad de Muestreo
                     {"InfoId": 474, 
                     "DisplayValue": None if row["Resp Muestreo"] == "N-A" else row["Resp Muestreo"], 
-                    "Attribute": None, "InfoGroupId": 102}
+                    "Attribute": 0, "InfoGroupId": 102}
                 ],
                 "Analyses": []
             }
@@ -179,8 +187,10 @@ def process_practicante(df,maestro_dict):
 # Function to process Analisis sheet and extract analysis information
 def process_analisis(df):
     analyses = {}
+    input(df.columns)
     for _, row in df.iterrows():
-        sample_id = str(row["ID muestra"])  # Ensure sample_id is string
+        # sample_id = str(row["ID muestra"])  # Ensure sample_id is string
+        sample_id = str(row["N.°"])  # Ensure sample_id is string
         analysis = {
             "MethodId": int(row["MetodoId"]) if not pd.isna(row["MetodoId"]) else None,
             "AnalysisGroupId": None if pd.isna(row["Id Grupo"]) or row["Id Grupo"] == 0 else int(row["Id Grupo"]),

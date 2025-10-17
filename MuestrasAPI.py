@@ -100,11 +100,15 @@ try:
     eprint("[Creando muestras con API]")
 
     total_lista = len(lista_solicitud)
+    
     df_salida = practicante_df.copy()
-
+    input(df_salida.columns)
+    
     for n, (idx, solicitud) in enumerate(lista_solicitud.items(), start=1):
         eprint(f"{n}/{len(lista_solicitud)}")
+        input(solicitud)
 
+        #Subida API
         data_api = api_post("samples", body=solicitud, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)
         
@@ -117,7 +121,8 @@ try:
             eprint(f"[Muestra {n_muestra} creada ({status})]")
 
         # df_salida.loc[df_salida["ID de muestra"] == idx, "N° en Mylims"] = n_muestr    
-        df_salida.loc[df_salida["ID de muestra"].astype(int) == int(idx), "N° en Mylims"] = n_muestra
+        # df_salida.loc[df_salida["ID muestra"].astype(int) == int(idx), "N° en Mylims"] = n_muestra
+        df_salida.loc[df_salida["N.°"] == int(idx), "ID muestra"] = n_muestra
 
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))
 
