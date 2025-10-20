@@ -68,48 +68,69 @@ try:
 
     try:
 
-        practicante_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM)
+        informacion_muestras_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM)
+        tabla_comparativa_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC)
         analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA)
-        maestro_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC)
-        
+
     except ValueError as e:
         input(e)
         exit(1)
 
-    eprint("[Procesando Datos]")
+    eprint("[Formateando Datos]")
 
-    maestro_dict = dict(zip(maestro_df['Valor'], maestro_df['Id']))
+    col_fmt = {
+        "col-indice"                : "ID de muestra",
+        "col-id_muestras"           : "N° en Mylims",
+        "col-identificacion"        : "Identificación de muestra",
+        "col-matriz"                : "Matriz",
+        "col-empresa"               : "Empresa",
+        "col-cuenta_relacionada"    : "Cuenta Relacionada",
+        "col-motivo"                : "Motivo",
+        "col-cliente_solicitante"   : "Cliente solicitante (en caso de ser consultora)",
+        "col-lugar_muestreo"        : "Lugar de Muestreo",
+        "col-punto_muestreo"        : "Punto de muestreo",
+        "col-direccion_muestreo"    : "Dirección de muestreo",
+        "col-estado"                : "Estado",
+        "col-municipio"             : "Municipio",
+        "col-siralab"               : "Siralab",
+        "col-instrumento_ambiental" : "Instrumento ambiental",
+        "col-tipo_muestreo"         : "Tipo de muestreo",
+        "col-consultora"            : "Consultora?",
+        "col-coordenadas"           : "Coordenadas",
+        "col-resp_muestreo"         : "Resp Muestreo",
+        "col-proyecto"              : "Proyecto",
+        "col-region"                : "Región",
+        "col-comuna"                : "Comuna",
+        "col-etfa"                  : "ETFA",
 
-    practicante_records = process_practicante(practicante_df, maestro_dict)
-    analyses_data = process_analisis(analisis_df)
+        "col-tabla_comparativa"     : "Tabla comparativa",
+        "col-metodo_id"             : "MetodoId",
+        "col-grupo_id"              : "Id Grupo",
+        "col-analisis_id"           : "AnalisisId",
+        "col-u_medida_id"           : "UMedidaId",
+        "col-specificacion"         : "Specifications",
+    }
 
-    eprint("[Construyendo solicitudes]")
-    lista_solicitud = {}
+    analisis_group = (
+        analisis_df.groupby(col_fmt["col-indice"])
+        .apply(lambda g: g.to_dict(orient="records"))
+        .to_dict()
+    )
+
+    sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, analisis_group, col_fmt, paisActual)
+    
+    eprint("[Subiendo Solicitudes]")
+
+    total_solicitudes = len(sample_records)
     lista_errores = []
 
-    for record in practicante_records:
-        sample_id_str = record["PK"]  # Direct comparison using ID de muestra
-        if sample_id_str in analyses_data:
-            record["Analyses"] = analyses_data[sample_id_str]
+    df_salida = informacion_muestras_df.copy()
 
-        # Remove "PK" from the record before writing to the output
-        del record["PK"]
-
-        lista_solicitud = lista_solicitud | {sample_id_str:json.dumps(record, indent=4, ensure_ascii=False)} 
-
-    eprint("[Creando muestras con API]")
-
-    total_lista = len(lista_solicitud)
-    
-    df_salida = practicante_df.copy()
-    input(df_salida.columns)
-    
-    for n, (idx, solicitud) in enumerate(lista_solicitud.items(), start=1):
-        eprint(f"{n}/{len(lista_solicitud)}")
-        input(solicitud)
+    for idx, record in enumerate(sample_records, start=1):
+        eprint(f"{idx}/{len(total_solicitudes)}")
 
         #Subida API
-        data_api = api_post("samples", body=solicitud, token=token, APIdomain=APIdomain, funcion_print=None)
+        data_api = api_post("samples", body=record, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)
         
         if status < 200 or status >= 300:
@@ -120,17 +141,16 @@ try:
             n_muestra = int(data_api.json())
             eprint(f"[Muestra {n_muestra} creada ({status})]")
 
-        # df_salida.loc[df_salida["ID de muestra"] == idx, "N° en Mylims"] = n_muestr    
-        # df_salida.loc[df_salida["ID muestra"].astype(int) == int(idx), "N° en Mylims"] = n_muestra
-        df_salida.loc[df_salida["N.°"] == int(idx), "ID muestra"] = n_muestra
+        df_salida.loc[df_salida[col_fmt["col-indice"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
 
+    #AGREGAR VARIAS HOJAS
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))
 
     eprint("[Archivo Excel de salida creado]")
     input("Enter para cerrar...")
 
     if lista_errores:
-        eprint(f"{len(lista_errores)}/{total_lista} errores")
+        eprint(f"{len(lista_errores)}/{total_solicitudes} errores")
 
         with open(os.path.join(wd, f"errores_{fecha}.txt"), "w", encoding="utf-8") as salida:
             for data in lista_errores:

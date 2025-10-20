@@ -16,49 +16,50 @@ class PageResult(BaseModel, Generic[T]):
 
 class SampleInfoInsert(BaseModel):
     InfoId:	                    int	
-    ValueEquipmentId:	        int	
-    ValueAccountId:	            int	
-    ValueConsumableMovementId:  int	
-    DisplayValue:               str	
-    ValueFileId:                int	
+    DisplayValue:               Optional[str]	
     Attribute:                  str	
     InfoGroupId:                int	
-    Inherit:                    bool	
-    Inherited:                  bool	
-    RequiredValue:              bool
+	
+    ValueEquipmentId:	        Optional[int]	
+    ValueAccountId:	            Optional[int]	
+    ValueConsumableMovementId:  Optional[int]	
+    ValueFileId:                Optional[int]	
+    Inherit:                    Optional[bool]	
+    Inherited:                  Optional[bool]	
+    RequiredValue:              Optional[bool]
 
 class SampleAnalysisInsert(BaseModel):
-    MethodId:	            int	
-    AnalysisGroupId:	    int	
-    InfoId:	                int	
-    MeasurementUnitId:      int	
+    MethodId:	            Optional[int]	
+    AnalysisGroupId:	    Optional[int]	
+    InfoId:	                Optional[int]	
+    MeasurementUnitId:      Optional[int]	
 
 class SampleSpecificationInsert(BaseModel):
-    SpecificationId:        int	
+    SpecificationId:        Optional[int]	
 
 class Sample(BaseModel):
     Identification:         str	
-    ControlIdentification:  str	
-    TakenDateTime:          date	
+    ControlIdentification:  Optional[str]	
+    TakenDateTime:          Optional[date]	
     SampleTypeId:           int	
     ServiceCenterId:        int	
-    CollectionPointId:      int	
+    CollectionPointId:      Optional[int]	
     PriceListId:            int	
-    ConclusionTime:         int	
+    ConclusionTime:         Optional[int]	
     ConclusionTimeFixed:    bool	
     AccountId:              int	
-    RelatedAccountId:       int	
-    SampleReasonId:         int	
-    ReferenceKey:           str	
+    RelatedAccountId:       Optional[int]	
+    SampleReasonId:         Optional[int]	
+    ReferenceKey:           Optional[str]	
     SyncPortal:             bool	
-    Latitude:               float
-    Altitude:               float
-    Longitude:              float
-    groupId:                int	
+    Latitude:               Optional[float]
+    Altitude:               Optional[float]
+    Longitude:              Optional[float]
+    groupId:                Optional[int]	
     UpdateTermAndPrice:     bool
     Infos:                  List[SampleInfoInsert]
     Analyses:               List[SampleAnalysisInsert]
-    Specifications:         List[SampleSpecificationInsert]
+    Specifications:         SampleSpecificationInsert
 
 class User(BaseModel):
     Active: bool

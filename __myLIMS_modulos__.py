@@ -1,4 +1,6 @@
 import requests, keyring, json, sys, os, pandas as pd, traceback, re
+from __mylims_class__.py import *
+
 from win11toast import notify
 from tkinter import filedialog
 from datetime import datetime
@@ -67,6 +69,16 @@ def api_post(endpoint, body, APIdomain, token, funcion_print=print):
         funcion_print(body)
         
     return out
+
+def FormatoDF(muestras, grupo_analisis, formato_columnas, paisActual):
+    sample_records = []
+    for muestra in muestras:
+
+        info_records = [
+            SampleInfoInsert(),
+            SampleInfoInsert(),
+        ]
+
 
 
 def parse_account(value):
