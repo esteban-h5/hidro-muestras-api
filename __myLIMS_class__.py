@@ -14,38 +14,62 @@ class PageResult(BaseModel, Generic[T]):
     Count: int                   # registros en esta página
     TotalCount: int              # total de registros que cumplen el criterio
 
-class User(BaseModel):
-    Active: bool
-    Id: int
-    Identification: str
-    Email: Optional[str] = None
+class SampleInfoInsert(BaseModel):
+    InfoId:	                    int	
+    ValueEquipmentId:	        int	
+    ValueAccountId:	            int	
+    ValueConsumableMovementId:  int	
+    DisplayValue:               str	
+    ValueFileId:                int	
+    Attribute:                  str	
+    InfoGroupId:                int	
+    Inherit:                    bool	
+    Inherited:                  bool	
+    RequiredValue:              bool
 
-class ServiceCenter(BaseModel):
-    Active: bool
-    Id: int
-    Identification: str
+class SampleAnalysisInsert(BaseModel):
+    MethodId:	            int	
+    AnalysisGroupId:	    int	
+    InfoId:	                int	
+    MeasurementUnitId:      int	
 
-class User(BaseModel):
-    Active: bool
-    Id: int
-    Identification: str
-    Email: Optional[str] = None
-
-class ServiceCenter(BaseModel):
-    Active: bool
-    Id: int
-    Identification: str
+class SampleSpecificationInsert(BaseModel):
+    SpecificationId:        int	
 
 class Sample(BaseModel):
+    Identification:         str	
+    ControlIdentification:  str	
+    TakenDateTime:          date	
+    SampleTypeId:           int	
+    ServiceCenterId:        int	
+    CollectionPointId:      int	
+    PriceListId:            int	
+    ConclusionTime:         int	
+    ConclusionTimeFixed:    bool	
+    AccountId:              int	
+    RelatedAccountId:       int	
+    SampleReasonId:         int	
+    ReferenceKey:           str	
+    SyncPortal:             bool	
+    Latitude:               float
+    Altitude:               float
+    Longitude:              float
+    groupId:                int	
+    UpdateTermAndPrice:     bool
+    Infos:                  List[SampleInfoInsert]
+    Analyses:               List[SampleAnalysisInsert]
+    Specifications:         List[SampleSpecificationInsert]
+
+class User(BaseModel):
+    Active: bool
     Id: int
     Identification: str
-    ControlNumber: str
-    EditionDateTime: Optional[datetime] = None
-    ActivationDateTime: datetime
+    Email: Optional[str] = None
+
+class ServiceCenter(BaseModel):
     Active: bool
-    EditionUser: User
-    ActivationUser: User
-    ServiceCenter: ServiceCenter
+    Id: int
+    Identification: str
 
 class AccountTypeBasic(BaseModel):
     Active: bool
