@@ -1,0 +1,238 @@
+import requests, keyring, json, sys, os, pandas as pd, traceback, re
+from myLIMS_class import *
+
+from win11toast import notify
+from tkinter import filedialog
+from datetime import datetime
+from time import sleep
+from time import time
+from git import Repo
+
+wd = os.path.dirname(os.path.realpath(__file__))
+file_name = os.path.basename(__file__)
+
+tags = sorted(Repo(wd).tags, key=lambda t: t.commit.committed_datetime)
+version_actual = tags[-1].name if tags else None
+
+#Excepciones para interrupción
+class ExcepcionDeMuestra(Exception):
+    pass
+
+class ExcepcionDeCarga(Exception):
+    pass
+
+class ExcepcionArchivo(Exception):
+    pass
+
+class ExcepcionDeCodigo(Exception):
+    pass
+
+def FormatoExcepcion(e):
+    return f'{traceback.format_exc()}__________________\nExcepción:\t{sys.exc_info()[0]}\nMensaje:\t{e}\nInfo:\t\t{e.__traceback__}\n__________________\n'
+
+
+def MensajeInicial(filename, funcion_log=None, funcion_print=print, config=None):
+
+    funcion_print(f'-------------------------\n'+
+                  f'Programa {filename} - Versión: {version_actual} - venv: {sys.prefix != sys.base_prefix}\n'+
+                  f'Versión Python: {sys.version}\n'+
+                  f"Fecha Actual: {datetime.now().strftime('%a %d/%m %H:%M:%S')}\n"+
+                #   f"Fecha Actual: {datetime.now().strftime('%a %-d de %B %H:%M:%S')}\n"+
+                #   f'Dirección Objetivo para myLIMS: {init_url}\n'+
+                  f'-------------------------\n')
+    
+    if funcion_log != None and config != None:
+        funcion_log(f"Config:\n{'\n'.join(f'- {x}: {y}' for x,y in config.items())}"+
+                    f'-------------------------\n')
+
+    sleep(3)
+
+def api_get(endpoint, APIdomain, token):
+    #Enviar solicitud GET a la API
+    out = requests.get(APIdomain+endpoint, 
+                    headers = {
+                        "Content-Type": "application/json",
+                        "x-access-key": token
+                    })
+    return out
+
+def api_post(endpoint, body, APIdomain, token, funcion_print=print):
+    out = requests.post(
+        APIdomain + endpoint,
+        headers={
+            "Content-Type": "application/json",
+            "x-access-key": token
+        },
+        data=body
+    )
+    if funcion_print != None:
+        funcion_print(body)
+        
+    return out
+
+
+def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual):
+    sample_records = []
+
+    ############################
+    # Definir variables de paises
+    ############################
+
+    if paisActual == "mexico":
+        centro_servicio = 25
+        lista_precio = 107
+        info_lista= lambda df: [
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-cliente_solicitante"]],
+                InfoId=14596,Attribute=0,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-lugar_muestreo"]],
+                InfoId=11268,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-punto_muestreo"]],
+                InfoId=11269,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-direccion_muestreo"]],
+                InfoId=11270,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-estado"]],
+                InfoId=14569,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-municipio"]],
+                InfoId=14570,Attribute=None,InfoGroupId=2),
+                
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-siralab"]],
+                InfoId=14566,Attribute=None,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-instrumento_ambiental"]],
+                InfoId=13097,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-tipo_muestreo"]],
+                InfoId=13145,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-consultora"]],
+                InfoId=13609,Attribute=2,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-coordenadas"]],
+                InfoId=11044,Attribute=0,InfoGroupId=2),
+                
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-resp_muestreo"]],
+                InfoId=474,Attribute=0,InfoGroupId=102),
+        ]
+
+    elif paisActual == "chile": # Asumir Chile
+        centro_servicio = 20
+        lista_precio = 51
+        info_lista= lambda df: [
+            
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-cliente_solicitante"]],
+                InfoId=13139,Attribute=None,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-lugar_muestreo"]],
+                InfoId=11268,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-punto_muestreo"]],
+                InfoId=11269,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-direccion_muestreo"]],
+                InfoId=11270,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-proyecto"]],
+                InfoId=13098,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-region"]],
+                InfoId=11262,Attribute=None,InfoGroupId=2),
+                
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-comuna"]],
+                InfoId=11209,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-etfa"]],
+                InfoId=11263,Attribute=2,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-instrumento_ambiental"]],
+                InfoId=13097,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-tipo_muestreo"]],
+                InfoId=13145,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-consultora"]],
+                InfoId=13609,Attribute=2,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-coordenadas"]],
+                InfoId=11044,Attribute=0,InfoGroupId=2),
+                
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-resp_muestreo"]],
+                InfoId=474,Attribute=None,InfoGroupId=102),
+        ]
+
+    else:
+        raise ExcepcionDeCarga(f"País {paisActual} no se reconoce")
+
+
+    #########################################
+    # Recorrer filas para construir solicitud
+    #########################################
+
+    for muestra in muestras:
+
+        specification_record  = [
+            SampleSpecificationInsert(
+                SpecificationId=tabla_maestros[ muestra[col_fmt["col-tabla_comparativa"]] ] 
+            )
+        ]
+        
+        solicitud = SampleInfoInsert(
+            Identification=         muestra[col_fmt["col-identificacion"]],
+            ControlIdentification=  None,
+            TakenDateTime=          None,
+            SampleTypeId=           muestra[col_fmt["col-matriz"]],
+            ServiceCenterId=        centro_servicio,
+            CollectionPointId=      None,
+            PriceListId=            lista_precio,
+            ConclusionTime=         None,
+            ConclusionTimeFixed=    False,
+            AccountId=              muestra[col_fmt["col-empresa"]],
+            RelatedAccountId=       muestra[col_fmt["col-cuenta_relacionada"]],
+            SampleReasonId=         muestras[col_fmt["col-motivo"]],
+            ReferenceKey=           None,
+            SyncPortal=             True,
+            Latitude=               None,
+            Altitude=               None,
+            Longitude=              None,
+            groupId=                None,
+            UpdateTermAndPrice=     True,
+            Infos=                  info_lista(muestra),
+            Analyses=               muestras[col_fmt["col-infos"]],
+            Specifications=         specification_record
+        )
+
+        sample_records.append(solicitud.model_dump_json())
+    
+    return sample_records
+    
+
+#Devolver diccionario con variables del código
+def GetConfig(dirConfig):
+    
+    with open(dirConfig,"r", encoding="utf-8") as configTXT:
+        lineas = [_.split(":") for _ in configTXT.read().split("\n") if "#" not in _ and _ != ""]
+        configDict = {}
+
+        for items in lineas:
+            
+            llave = items[0].replace(" ","").replace("\t","")
+
+            valor = re.sub(r'^[ \t]+', '', ":".join(items[1:]))
+            
+            try:
+                configDict[llave] = int(valor)
+            except ValueError:
+                configDict[llave] = valor
+
+            if str(valor).lower() in ("true", "verdadero"):
+                configDict[llave] = True
+
+            if str(valor).lower() in ("false", "falso"):
+                configDict[llave] = False
+
+    return configDict

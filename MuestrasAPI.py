@@ -1,5 +1,4 @@
-from __myLIMS_class__ import *
-from __myLIMS_modulos__ import *
+from myLIMS_modulos import *
 
 fecha = datetime.now().strftime('%Y_%m_%d-%H_%M')
 token = keyring.get_password('mylims_app', 'secret7')
@@ -16,6 +15,8 @@ try:
         APIdomain       =   config["api-url"] 
 
         ExcelEntrada    =   config["ExcelEntrada"]
+        ExcelObjetivo   =   config["ExcelObjetivo"]
+
         HojaTC          =   config["HojaTC"]
         HojaIM          =   config["HojaIM"]
         HojaA           =   config["HojaA"]
@@ -59,7 +60,11 @@ try:
         if not ExcelEntrada:  # si el usuario cierra sin seleccionar
             input("No se seleccionó ningún archivo. Enter para salir...")
             exit(1)
-            
+    
+    if ExcelObjetivo and not os.path.exists(ExcelObjetivo):
+        print(f"Excel para guardar muestras no encontrado!\n\tDirectorio: {ExcelObjetivo}")
+        ExcelObjetivo = ""
+
     if not token:
         input("No se encontro token de API. Enter para cerrar...")
         exit(1)
@@ -67,7 +72,6 @@ try:
     eprint("[Leyendo Excel]")
 
     try:
-
         informacion_muestras_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM)
         tabla_comparativa_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC)
         analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA)
@@ -113,11 +117,22 @@ try:
 
     analisis_group = (
         analisis_df.groupby(col_fmt["col-indice"])
-        .apply(lambda g: g.to_dict(orient="records"))
+        .apply(lambda df: [
+            SampleAnalysisInsert(
+                MethodId=           fila[col_fmt["col-metodo_id"]],
+                AnalysisGroupId=    fila[col_fmt["col-grupo_id"]],
+                InfoId=             fila[col_fmt["col-analisis_id"]],
+                MeasurementUnitId=  fila[col_fmt["col-u_medida_id"]],
+                Specificacion=      fila[col_fmt["col-specificacion"]],
+            )
+            for _, fila in df.iterrows()
+        ])
         .to_dict()
     )
 
-    sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, analisis_group, col_fmt, paisActual)
+    informacion_muestras_df["col-infos"] = informacion_muestras_df["col-indice"].map(analisis_group)
+
+    sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual)
     
     eprint("[Subiendo Solicitudes]")
 
