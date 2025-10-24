@@ -174,10 +174,14 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual):
     #########################################
 
     for muestra in muestras:
-
+        
+        
+        
+        
         specification_record  = [
-            SampleSpecificationInsert(
-                SpecificationId=tabla_maestros[ muestra[col_fmt["col-tabla_comparativa"]] ] 
+            SampleSpecificationInsert( 
+                # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
+                SpecificationId=tabla_maestros[col_fmt["col-spec_id"] == muestra[col_fmt["col-tabla_comparativa"]]][col_fmt["col-spec_valor"]]
             )
         ]
         

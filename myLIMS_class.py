@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from datetime import datetime, date
 from decimal import Decimal
 from typing import Optional, List
@@ -33,6 +33,25 @@ class SampleAnalysisInsert(BaseModel):
     AnalysisGroupId:	    Optional[int]	
     InfoId:	                Optional[int]	
     MeasurementUnitId:      Optional[int]	
+    
+    # Valida todos los campos de tipo int
+    @field_validator('MethodId', 'AnalysisGroupId', 'InfoId', 'MeasurementUnitId', mode='before')
+    
+    def convert_to_int(cls, v):
+        input(f"{type(v)} - {v}")
+
+        if v is None: return v
+        
+        if isinstance(v, str):
+            if v.strip().isdigit():  # valida que sea un número entero en str
+                return int(v)
+            else:
+                raise ValueError(f"Valor inválido: '{v}' no es un entero válido.")
+        elif isinstance(v, (int, float)):
+            return int(v)
+        else:
+            raise TypeError(f"Tipo inválido: {type(v)} para un campo entero.")
+
 
 class SampleSpecificationInsert(BaseModel):
     SpecificationId:        Optional[int]	

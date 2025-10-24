@@ -83,7 +83,8 @@ try:
     eprint("[Formateando Datos]")
 
     col_fmt = {
-        "col-indice"                : "ID de muestra",
+        "col-indice_m"              : "ID de muestra",
+        "col-indice_a"              : "ID muestra",
         "col-id_muestras"           : "N° en Mylims",
         "col-identificacion"        : "Identificación de muestra",
         "col-matriz"                : "Matriz",
@@ -107,33 +108,37 @@ try:
         "col-comuna"                : "Comuna",
         "col-etfa"                  : "ETFA",
 
-        "col-tabla_comparativa"     : "Tabla comparativa",
         "col-metodo_id"             : "MetodoId",
         "col-grupo_id"              : "Id Grupo",
         "col-analisis_id"           : "AnalisisId",
         "col-u_medida_id"           : "UMedidaId",
-        "col-specificacion"         : "Specifications",
+
+        "col-tabla_comparativa"     : "Tabla comparativa",
+        "col-spec_id"               : "Id",
+        "col-spec_valor"            : "Valor",
     }
+    try:
+        analisis_group = (
+            analisis_df.groupby(col_fmt["col-indice_a"])
+            .apply(lambda df: [
+                SampleAnalysisInsert(
+                    MethodId=           fila[col_fmt["col-metodo_id"]],
+                    AnalysisGroupId=    fila[col_fmt["col-grupo_id"]],
+                    InfoId=             fila[col_fmt["col-analisis_id"]],
+                    MeasurementUnitId=  fila[col_fmt["col-u_medida_id"]],
+                )
+                for _, fila in df.iterrows()
+            ])
+            .to_dict()
+        )
 
-    analisis_group = (
-        analisis_df.groupby(col_fmt["col-indice"])
-        .apply(lambda df: [
-            SampleAnalysisInsert(
-                MethodId=           fila[col_fmt["col-metodo_id"]],
-                AnalysisGroupId=    fila[col_fmt["col-grupo_id"]],
-                InfoId=             fila[col_fmt["col-analisis_id"]],
-                MeasurementUnitId=  fila[col_fmt["col-u_medida_id"]],
-                Specificacion=      fila[col_fmt["col-specificacion"]],
-            )
-            for _, fila in df.iterrows()
-        ])
-        .to_dict()
-    )
+        informacion_muestras_df["col-infos"] = informacion_muestras_df["col-indice_m"].map(analisis_group)
+        sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual)
 
-    informacion_muestras_df["col-infos"] = informacion_muestras_df["col-indice"].map(analisis_group)
+    except KeyError as e:
+        input(f"Error columna {e} no encontrada, enter para cerrar...")
+        exit(1)
 
-    sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual)
-    
     eprint("[Subiendo Solicitudes]")
 
     total_solicitudes = len(sample_records)
@@ -156,7 +161,7 @@ try:
             n_muestra = int(data_api.json())
             eprint(f"[Muestra {n_muestra} creada ({status})]")
 
-        df_salida.loc[df_salida[col_fmt["col-indice"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
+        df_salida.loc[df_salida[col_fmt["col-indice-m"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
 
     #AGREGAR VARIAS HOJAS
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))
