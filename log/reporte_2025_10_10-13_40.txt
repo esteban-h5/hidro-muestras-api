@@ -1,6 +1,0 @@
-
-[13:40:13] [0.01]
-[Leyendo Excel]
-
-[13:40:19] [0.01]
-[Procesando Datos]

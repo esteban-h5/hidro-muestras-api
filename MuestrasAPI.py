@@ -1,8 +1,9 @@
 from myLIMS_modulos import *
 
 fecha = datetime.now().strftime('%Y_%m_%d-%H_%M')
-token = keyring.get_password('mylims_app', 'secret7')
+token = get('mylims_app', 'secret7')
 
+file_name = os.path.basename(__file__)
 file_path = os.path.join(wd,"") #Excel entrada
 nombreLOG = os.path.join(wd,"log", f"reporte_{fecha}" )
 
@@ -117,6 +118,7 @@ try:
         "col-spec_id"               : "Id",
         "col-spec_valor"            : "Valor",
     }
+
     try:
         analisis_group = (
             analisis_df.groupby(col_fmt["col-indice_a"])
@@ -132,8 +134,9 @@ try:
             .to_dict()
         )
 
-        informacion_muestras_df["col-infos"] = informacion_muestras_df["col-indice_m"].map(analisis_group)
-        sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual)
+        informacion_muestras_df["col-infos"] = informacion_muestras_df[col_fmt["col-indice_m"]].map(analisis_group)
+        
+        sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual, funcion_log=logprint, funcion_print=eprint)
 
     except KeyError as e:
         input(f"Error columna {e} no encontrada, enter para cerrar...")
@@ -145,11 +148,14 @@ try:
     lista_errores = []
 
     df_salida = informacion_muestras_df.copy()
-
+    del df_salida["col-infos"]
+    
     for idx, record in enumerate(sample_records, start=1):
-        eprint(f"{idx}/{len(total_solicitudes)}")
+        eprint(f"{idx}/{total_solicitudes}")
 
         #Subida API
+        print(record)
+        """
         data_api = api_post("samples", body=record, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)
         
@@ -162,6 +168,7 @@ try:
             eprint(f"[Muestra {n_muestra} creada ({status})]")
 
         df_salida.loc[df_salida[col_fmt["col-indice-m"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
+        """
 
     #AGREGAR VARIAS HOJAS
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))
@@ -179,6 +186,7 @@ try:
                 salida.write(f"Contenido:\n{data.text}\n")
 
 except Exception as e:
+
     notify(title="Problemas en programa", body=type(e).__name__)
     eprint(f"Problemas en programa: {FormatoExcepcion(e)}\n")
     eprint("Log exportado")

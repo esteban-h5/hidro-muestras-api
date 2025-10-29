@@ -1,4 +1,5 @@
-import requests, keyring, json, sys, os, pandas as pd, traceback, re
+import requests, json, sys, os, pandas as pd, traceback, re
+from keyring import get_password as get
 from myLIMS_class import *
 
 from win11toast import notify
@@ -6,13 +7,19 @@ from tkinter import filedialog
 from datetime import datetime
 from time import sleep
 from time import time
-from git import Repo
+
+###############
+
+version_actual = "0.5.0"
+fecha_version = "miercoles 29 de octubre 2025"
+
+changelog = [
+    "",
+]
+
+###############
 
 wd = os.path.dirname(os.path.realpath(__file__))
-file_name = os.path.basename(__file__)
-
-tags = sorted(Repo(wd).tags, key=lambda t: t.commit.committed_datetime)
-version_actual = tags[-1].name if tags else None
 
 #Excepciones para interrupción
 class ExcepcionDeMuestra(Exception):
@@ -71,7 +78,7 @@ def api_post(endpoint, body, APIdomain, token, funcion_print=print):
     return out
 
 
-def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual):
+def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print, funcion_log=print):
     sample_records = []
 
     ############################
@@ -172,46 +179,54 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual):
     #########################################
     # Recorrer filas para construir solicitud
     #########################################
-
-    for muestra in muestras:
-        
-        
-        
-        
-        specification_record  = [
-            SampleSpecificationInsert( 
-                # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
-                SpecificationId=tabla_maestros[col_fmt["col-spec_id"] == muestra[col_fmt["col-tabla_comparativa"]]][col_fmt["col-spec_valor"]]
-            )
-        ]
-        
-        solicitud = SampleInfoInsert(
-            Identification=         muestra[col_fmt["col-identificacion"]],
-            ControlIdentification=  None,
-            TakenDateTime=          None,
-            SampleTypeId=           muestra[col_fmt["col-matriz"]],
-            ServiceCenterId=        centro_servicio,
-            CollectionPointId=      None,
-            PriceListId=            lista_precio,
-            ConclusionTime=         None,
-            ConclusionTimeFixed=    False,
-            AccountId=              muestra[col_fmt["col-empresa"]],
-            RelatedAccountId=       muestra[col_fmt["col-cuenta_relacionada"]],
-            SampleReasonId=         muestras[col_fmt["col-motivo"]],
-            ReferenceKey=           None,
-            SyncPortal=             True,
-            Latitude=               None,
-            Altitude=               None,
-            Longitude=              None,
-            groupId=                None,
-            UpdateTermAndPrice=     True,
-            Infos=                  info_lista(muestra),
-            Analyses=               muestras[col_fmt["col-infos"]],
-            Specifications=         specification_record
-        )
-
-        sample_records.append(solicitud.model_dump_json())
+    total_muestras = len(muestras)
     
+    for idx, (_, muestra) in enumerate(muestras.iterrows(), start=1):
+        try:
+            spec_id = muestra[col_fmt["col-tabla_comparativa"]]
+            fila_tabla_comparativa = tabla_maestros[tabla_maestros[col_fmt["col-spec_id"]] == spec_id]
+        
+            specification_record  = [
+                SampleSpecificationInsert( 
+                    # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
+                    SpecificationId=fila_tabla_comparativa[col_fmt["col-spec_valor"]]
+                )
+            ]
+            
+            print
+            solicitud = Sample(
+                Identification=         muestra[col_fmt["col-identificacion"]],
+                ControlIdentification=  None,
+                TakenDateTime=          None,
+                SampleTypeId=           muestra[col_fmt["col-matriz"]],
+                ServiceCenterId=        centro_servicio,
+                CollectionPointId=      None,
+                PriceListId=            lista_precio,
+                ConclusionTime=         None,
+                ConclusionTimeFixed=    False,
+                AccountId=              muestra[col_fmt["col-empresa"]],
+                RelatedAccountId=       muestra[col_fmt["col-cuenta_relacionada"]],
+                SampleReasonId=         muestras[col_fmt["col-motivo"]],
+                ReferenceKey=           None,
+                SyncPortal=             True,
+                Latitude=               None,
+                Altitude=               None,
+                Longitude=              None,
+                groupId=                None,
+                UpdateTermAndPrice=     True,
+                Infos=                  info_lista(muestra),
+                Analyses=               muestra["col-infos"],
+                Specifications=         specification_record
+            )
+
+            input(solicitud)
+            sample_records.append(solicitud.model_dump_json())
+
+        except ValidationError as e:
+            funcion_print(f"Error para muestra {idx} de {total_muestras}")
+            funcion_log(f"-----------\n{e.json()}\n-----------\n")
+            sample_records.append({"ERROR":"ERROR"})
+
     return sample_records
     
 
@@ -240,3 +255,13 @@ def GetConfig(dirConfig):
                 configDict[llave] = False
 
     return configDict
+
+
+if __name__ == '__main__':
+    changelog = '\n'.join(changelog)
+    input(f"VERSION PROGRAMAS AUTOMATIZACIÓN {version_actual}\n\n"+
+          f"VERSION PYTHON {sys.version}\n\n"+
+          f"Fecha de versión:\n{fecha_version}\n\n"+
+          f"Lista de cambios:\n{changelog}\n\n"+
+          f"Enter para cerrar")
+    
