@@ -154,7 +154,9 @@ try:
         eprint(f"{idx}/{total_solicitudes}")
 
         #Subida API
-        print(record)
+        data = json.loads(record)
+        eprint(f"=>{json.dumps(data, indent=4, ensure_ascii=False)}")
+
         """
         data_api = api_post("samples", body=record, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)

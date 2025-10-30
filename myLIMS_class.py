@@ -1,11 +1,9 @@
 from pydantic import BaseModel, field_validator, ValidationError
+from typing import Optional, List, Generic, TypeVar
 from datetime import datetime, date
-from decimal import Decimal
-from typing import Optional, List
-
-from typing import Generic, TypeVar, List, Optional
 from pydantic import BaseModel
-import math, pandas as pd
+from decimal import Decimal
+import pandas as pd
 
 T = TypeVar("T")
 
@@ -44,6 +42,9 @@ class BaseIntModel(BaseModel):
     def normalize_all_int_fields(cls, v):
         return cls._normalize_int(v)
 
+# https://swagger.mylimsweb.cloud/ResourceModel/AccountDetail.html
+# https://swagger.mylimsweb.cloud/Api/GET-api-v2-SampleTypes.html
+
 class SampleInfoInsert(BaseIntModel):
     InfoId:	                    int
     DisplayValue:               Optional[str]
@@ -68,17 +69,17 @@ class SampleAnalysisInsert(BaseIntModel):
 class SampleSpecificationInsert(BaseIntModel):
     SpecificationId:        Optional[int]	
 
-class Sample(BaseIntModel):
+class SampleInsert(BaseIntModel):
     Identification:         str	
     ControlIdentification:  Optional[str]	
     TakenDateTime:          Optional[date]	
-    SampleTypeId:           int	
+    SampleTypeId:           str	#get_int
     ServiceCenterId:        int	
     CollectionPointId:      Optional[int]	
-    PriceListId:            int	
+    PriceListId:            int 	
     ConclusionTime:         Optional[int]	
     ConclusionTimeFixed:    bool	
-    AccountId:              int	
+    AccountId:              str	#get_int
     RelatedAccountId:       Optional[int]	
     SampleReasonId:         Optional[int]	
     ReferenceKey:           Optional[str]	
@@ -89,8 +90,8 @@ class Sample(BaseIntModel):
     groupId:                Optional[int]	
     UpdateTermAndPrice:     bool
     Infos:                  List[SampleInfoInsert]
-    Analyses:               List[SampleAnalysisInsert]
-    Specifications:         SampleSpecificationInsert
+    Analyses:               Optional[List[SampleAnalysisInsert]] = None
+    Specifications:         Optional[SampleSpecificationInsert] = None
 
 class User(BaseIntModel):
     Active: bool

@@ -14,7 +14,10 @@ version_actual = "0.5.0"
 fecha_version = "miercoles 29 de octubre 2025"
 
 changelog = [
-    "",
+    "SampleTypeId y AccountID consultados en API, asociar estructura",
+    "ID y casos de colombia",
+    "Caso valores vacios y Eliminar atributos en caso de no existir",
+    "Formatos columnas en config",
 ]
 
 ###############
@@ -77,6 +80,14 @@ def api_post(endpoint, body, APIdomain, token, funcion_print=print):
         
     return out
 
+def get_account_ID(identification):
+    respuesta = api_get(f"SampleTypes?$filter=Identification eq '{identification}'")
+
+    return accountID
+
+def get_sampletype_ID(identification):
+
+    return sampletypeID
 
 def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print, funcion_log=print):
     sample_records = []
@@ -186,27 +197,27 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print
             spec_id = muestra[col_fmt["col-tabla_comparativa"]]
             fila_tabla_comparativa = tabla_maestros[tabla_maestros[col_fmt["col-spec_id"]] == spec_id]
         
-            specification_record  = [
-                SampleSpecificationInsert( 
-                    # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
-                    SpecificationId=fila_tabla_comparativa[col_fmt["col-spec_valor"]]
-                )
-            ]
+            specification_record  = SampleSpecificationInsert( 
+                                        # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
+                                        SpecificationId=fila_tabla_comparativa[col_fmt["col-spec_valor"]]
+                                    )
             
-            print
-            solicitud = Sample(
+            account_info = get_account(muestra[col_fmt["col-empresa"]])
+            sample_type  = get_sampletype(muestra[col_fmt["col-matriz"]])
+
+            solicitud = SampleInsert(
                 Identification=         muestra[col_fmt["col-identificacion"]],
                 ControlIdentification=  None,
                 TakenDateTime=          None,
-                SampleTypeId=           muestra[col_fmt["col-matriz"]],
+                SampleTypeId=           sample_type.Id,
                 ServiceCenterId=        centro_servicio,
                 CollectionPointId=      None,
                 PriceListId=            lista_precio,
                 ConclusionTime=         None,
                 ConclusionTimeFixed=    False,
-                AccountId=              muestra[col_fmt["col-empresa"]],
+                AccountId=              account_info.Id,
                 RelatedAccountId=       muestra[col_fmt["col-cuenta_relacionada"]],
-                SampleReasonId=         muestras[col_fmt["col-motivo"]],
+                SampleReasonId=         muestra[col_fmt["col-motivo"]],
                 ReferenceKey=           None,
                 SyncPortal=             True,
                 Latitude=               None,
@@ -219,7 +230,6 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print
                 Specifications=         specification_record
             )
 
-            input(solicitud)
             sample_records.append(solicitud.model_dump_json())
 
         except ValidationError as e:
