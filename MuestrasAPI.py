@@ -135,7 +135,6 @@ try:
         )
 
         informacion_muestras_df["col-infos"] = informacion_muestras_df[col_fmt["col-indice_m"]].map(analisis_group)
-        
         sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual, funcion_log=logprint, funcion_print=eprint)
 
     except KeyError as e:

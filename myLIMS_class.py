@@ -3,15 +3,9 @@ from typing import Optional, List, Generic, TypeVar
 from datetime import datetime, date
 from pydantic import BaseModel
 from decimal import Decimal
-import pandas as pd
+import pandas as pd, json
 
-T = TypeVar("T")
-
-class PageResult(BaseModel, Generic[T]):
-    Result: List[T]              # lista de objetos del tipo T
-    Skip: Optional[int] = None   # número de registros adelantados
-    Count: int                   # registros en esta página
-    TotalCount: int              # total de registros que cumplen el criterio
+T = TypeVar("T", bound=BaseModel)
 
 class BaseIntModel(BaseModel):
     @staticmethod
@@ -41,6 +35,27 @@ class BaseIntModel(BaseModel):
     @field_validator("*", mode="before")
     def normalize_all_int_fields(cls, v):
         return cls._normalize_int(v)
+    
+    @classmethod
+    def model_validate(cls, data, *args, **kwargs):
+        try:
+            return super().model_validate(data, *args, **kwargs)
+        except ValidationError as e:
+            print("\nERROR de validación en", cls.__name__)
+            print("Info:")
+            try:
+                print(json.dumps(data, indent=4, ensure_ascii=False))
+            except Exception:
+                print("(no se pudo serializar el objeto recibido)")
+            print("\nDetalle del error:")
+            raise
+
+class PageResult(BaseIntModel, Generic[T]):
+    Result: List[T]              # lista de objetos del tipo T
+    Skip: Optional[int] = None   # número de registros adelantados
+    Count: int                   # registros en esta página
+    TotalCount: int              # total de registros que cumplen el criterio
+
 
 # https://swagger.mylimsweb.cloud/ResourceModel/AccountDetail.html
 # https://swagger.mylimsweb.cloud/Api/GET-api-v2-SampleTypes.html
@@ -146,10 +161,6 @@ class CityBasic(BaseIntModel):
     Identification: str
     State: StateBasic
 
-class SampleReasonBasic(BaseIntModel):
-    Active: bool
-    Id: int
-    Identification: str
 
 class CollectionPointClassBasic(BaseIntModel):
     Id: int
@@ -171,7 +182,7 @@ class CollectionPointBasic(BaseIntModel):
     Country: CountryBasic
     State: StateBasic
     City: CityBasic
-    SampleReason: SampleReasonBasic
+    SampleReason: 'SampleReasonBasic'
     CollectionPointClass: CollectionPointClassBasic
     Id: int
     Identification: str
@@ -241,66 +252,13 @@ class SampleConclusionBasic(BaseIntModel):
     Id: int
     Identification: str
 
-class SampleBasic(BaseIntModel):
-    Id: int
-    Identification: str
-    ControlIdentification: str
-    ControlNumber: str
-    ReferenceKey: Optional[str] = None
-    Prefix: str
-    GroupId: int
-    Number: int
-    Year: int
-    SubNumber: int
-    Revision: int
-    Active: bool
-    SyncPortal: bool
-    Received: bool
-    Finalized: bool
-    Published: bool
-    Reviewed: bool
-    Conclusion: date
-    TakenDateTime: date
-    ReceivedTime: date
-    FinalizedTime: date
-    PublishedTime: date
-    ReviewedTime: date
-    ExpectedCollectionTime: date
-    ReferenceSampleId: Optional[int] = None
-    ReferenceSample: Optional['SampleBasic'] = None
-    ConclusionTime: Optional[int] = None 
-    ConclusionTimeFixed: bool
-    QCTestsControlSample: List['QCTestControlSampleBasic']
-    ServiceCenter: 'ServiceCenterBasic'
-    SampleConclusion: Optional[SampleConclusionBasic] = None
-    PriceList: Optional[PriceListBasic] = None
-    SampleReason: SampleReasonBasic
-    CurrentStatus: 'SampleStatusHistoryBasic'
-    SampleType: 'SampleTypeBasic'
-    CollectionPointId: int
-    CollectionPoint: CollectionPointBasic
-    Account: AccountBasic
-    RelatedAccount: Optional[AccountBasic] = None
-    SampleWorks: List['SampleWorkBasic']
-    CustomInfo: 'SampleCustomInfo'
-    TotalPrice: Decimal
-    TotalPriceBusinessUnit: Decimal
-
 class QCTestBasic2(BaseIntModel):
     Id: int
     Number: int
     Year: int
     ControlNumber: str
     QCRoutineBatchId: int
-class PageResultOfSampleBasic(BaseIntModel):
-    Count: int
-    TotalCount: int
-    Result: Optional[SampleBasic] = None
 
-class QCTestControlSampleBasic(BaseIntModel):
-    Id: int
-    QCTest: QCTestBasic2
-    Sample: SampleBasic
 
 
 class SampleCustomInfo(BaseIntModel):
@@ -354,61 +312,56 @@ class SampleStatusHistoryBasic(BaseIntModel):
     EditionUser: UserBasic
     EditionDateTime: Optional[datetime] = None
 
-class SampleTypeBasic(BaseIntModel):
+class SampleReasonBasic(BaseIntModel):
+    Active: bool
     Id: int
     Identification: str
 
-class SampleDetail(BaseIntModel):
+class SampleClassBasic(BaseIntModel):
     Id: int
     Identification: str
-    ControlIdentification: Optional[str] = None
-    ControlNumber: Optional[str] = None
-    ReferenceKey: Optional[str] = None
-    Prefix: Optional[str] = None
-    GroupId: int
-    Number: int
-    Year: int
-    SubNumber: int
-    Revision: int
-    StatusWarning: Optional[str] = None
-    EditionUser: Optional[UserBasic] = None
-    PriceUpdateUser: Optional[UserBasic] = None
-    ActivationUser: Optional[UserBasic] = None
-    PriceUpdateDateTime: Optional[datetime] = None
-    EditionDateTime: Optional[datetime] = None
-    ActivationDateTime: Optional[datetime] = None
+
+class SampleTypeParentBasic(BaseIntModel):
+    Id: int
+    Identification: str
     Active: bool
-    SyncPortal: bool
-    Received: bool
-    Finalized: bool
-    Published: bool
-    Reviewed: bool
-    Conclusion: Optional[datetime] = None
-    TakenDateTime: Optional[datetime] = None
-    ReceivedTime: Optional[datetime] = None
-    FinalizedTime: Optional[datetime] = None
-    PublishedTime: Optional[datetime] = None
-    ReviewedTime: Optional[datetime] = None
-    ExpectedCollectionTime: Optional[datetime] = None
-    ReferenceSampleId: Optional[int] = None
-    ReferenceSample: Optional[SampleBasic] = None
-    ConclusionTime: Optional[int] = None
-    ConclusionTimeFixed: bool
-    QCTestsControlSample: Optional[List[QCTestControlSampleBasic]] = None
-    ServiceCenter: ServiceCenterBasic
-    SampleConclusion: Optional[SampleConclusionBasic] = None
-    PriceList: Optional[PriceListBasic] = None
-    SampleReason: SampleReasonBasic
-    CurrentStatus: SampleStatusHistoryBasic
-    SampleType: SampleTypeBasic
-    CollectionPointId: Optional[int] = None
-    CollectionPoint: Optional[CollectionPointBasic] = None
-    Account: AccountBasic
-    RelatedAccount: Optional[AccountBasic] = None
-    SampleWorks: Optional[List['SampleWorkBasic']] = None
-    CustomInfo: Optional[SampleCustomInfo] = None
-    TotalPrice: Optional[Decimal] = None
-    TotalPriceBusinessUnit: Optional[Decimal] = None
+
+class SamplePublishTypeBasic(BaseIntModel):
+    Id: int
+    Identification: str
+
+class SampleTypeBasic(BaseIntModel):
+    Prefix: str	
+    Active: bool	
+    SampleClassId: int
+    SampleClass: SampleClassBasic	
+    SamplePublishTypeId: int
+    SamplePublishType: SamplePublishTypeBasic	
+    SampleReasonId: int
+    SampleReason: SampleReasonBasic	
+    SampleTypeParentId: int
+    SampleTypeParent: SampleTypeParentBasic	
+    ReferenceKey: str
+    PackagingAlert: bool
+    Id: int
+    Identification: str
+
+class AccountDetail(BaseIntModel):
+    PriceListId: Optional[int] = None
+    PriceList: Optional[PriceListBasic] = None	
+    Color: Optional[str] = None
+    EditionUser: Optional[UserBasic] = None	
+    EditionDateTime: Optional[datetime] = None
+    Complement: str
+    ReferenceKey: Optional[str]
+    AccountType: AccountTypeBasic	
+    Active: bool
+    RelatedAccountRequired: bool	
+    RegistryNumber: Optional[str] = None
+    CultureId: Optional[str] = None
+    Id: int
+    Identification: str	
+
 
 class WorkBasic(BaseIntModel):
     Id: int
@@ -633,13 +586,7 @@ class QCTestBasic(BaseIntModel):
     Expires: date
     AllRequiredControlSamplesPublished: bool
 
-class SampleAnalysisConclusionBasic(BaseIntModel):
-    Id: int
-    Identification: str
 
-class SampleClassBasic(BaseIntModel):
-    Id: int
-    Identification: str
 
 class SampleMethodStatusHistoryBasic(BaseIntModel):
     Id: int
@@ -685,21 +632,13 @@ class SampleMethodDetail(BaseIntModel):
     ServiceArea: 'ServiceAreaBasic'
     CurrentStatus: SampleMethodStatusHistoryBasic
 
-class SamplePublishTypeBasic(BaseIntModel):
-    Id: int
-    Identification: str
 
 class SampleStatusIdentification(BaseIntModel):
     Id: int
     Identification: str
 
-class SampleTypeParentBasic(BaseIntModel):
-    Id: int
-    Identification: str
-    Active: bool
-
 class SampleTypeBasic(BaseIntModel):
-    Prefix: str
+    Prefix: Optional[str] = None
     Active: bool
     SampleClassId: int
     SampleClass: SampleClassBasic
@@ -741,3 +680,109 @@ class UserIdentification(BaseIntModel):
     Id: int
     Identification: str
 
+class SampleBasic(BaseIntModel):
+    Id: int
+    Identification: str
+    ControlIdentification: str
+    ControlNumber: str
+    ReferenceKey: Optional[str] = None
+    Prefix: str
+    GroupId: int
+    Number: int
+    Year: int
+    SubNumber: int
+    Revision: int
+    Active: bool
+    SyncPortal: bool
+    Received: bool
+    Finalized: bool
+    Published: bool
+    Reviewed: bool
+    Conclusion: date
+    TakenDateTime: date
+    ReceivedTime: date
+    FinalizedTime: date
+    PublishedTime: date
+    ReviewedTime: date
+    ExpectedCollectionTime: date
+    ReferenceSampleId: Optional[int] = None
+    ReferenceSample: Optional['SampleBasic'] = None
+    ConclusionTime: Optional[int] = None 
+    ConclusionTimeFixed: bool
+    QCTestsControlSample: List['QCTestControlSampleBasic']
+    ServiceCenter: 'ServiceCenterBasic'
+    SampleConclusion: Optional[SampleConclusionBasic] = None
+    PriceList: Optional[PriceListBasic] = None
+    SampleReason: SampleReasonBasic
+    CurrentStatus: 'SampleStatusHistoryBasic'
+    SampleType: 'SampleTypeBasic'
+    CollectionPointId: int
+    CollectionPoint: CollectionPointBasic
+    Account: AccountBasic
+    RelatedAccount: Optional[AccountBasic] = None
+    SampleWorks: List['SampleWorkBasic']
+    CustomInfo: 'SampleCustomInfo'
+    TotalPrice: Decimal
+    TotalPriceBusinessUnit: Decimal
+
+class SampleDetail(BaseIntModel):
+    Id: int
+    Identification: str
+    ControlIdentification: Optional[str] = None
+    ControlNumber: Optional[str] = None
+    ReferenceKey: Optional[str] = None
+    Prefix: Optional[str] = None
+    GroupId: int
+    Number: int
+    Year: int
+    SubNumber: int
+    Revision: int
+    StatusWarning: Optional[str] = None
+    EditionUser: Optional[UserBasic] = None
+    PriceUpdateUser: Optional[UserBasic] = None
+    ActivationUser: Optional[UserBasic] = None
+    PriceUpdateDateTime: Optional[datetime] = None
+    EditionDateTime: Optional[datetime] = None
+    ActivationDateTime: Optional[datetime] = None
+    Active: bool
+    SyncPortal: bool
+    Received: bool
+    Finalized: bool
+    Published: bool
+    Reviewed: bool
+    Conclusion: Optional[datetime] = None
+    TakenDateTime: Optional[datetime] = None
+    ReceivedTime: Optional[datetime] = None
+    FinalizedTime: Optional[datetime] = None
+    PublishedTime: Optional[datetime] = None
+    ReviewedTime: Optional[datetime] = None
+    ExpectedCollectionTime: Optional[datetime] = None
+    ReferenceSampleId: Optional[int] = None
+    ReferenceSample: Optional[SampleBasic] = None
+    ConclusionTime: Optional[int] = None
+    ConclusionTimeFixed: bool
+    QCTestsControlSample: Optional[List['QCTestControlSampleBasic']] = None
+    ServiceCenter: ServiceCenterBasic
+    SampleConclusion: Optional[SampleConclusionBasic] = None
+    PriceList: Optional['PriceListBasic'] = None
+    SampleReason: SampleReasonBasic
+    CurrentStatus: SampleStatusHistoryBasic
+    SampleType: SampleTypeBasic
+    CollectionPointId: Optional[int] = None
+    CollectionPoint: Optional[CollectionPointBasic] = None
+    Account: AccountBasic
+    RelatedAccount: Optional[AccountBasic] = None
+    SampleWorks: Optional[List['SampleWorkBasic']] = None
+    CustomInfo: Optional[SampleCustomInfo] = None
+    TotalPrice: Optional[Decimal] = None
+    TotalPriceBusinessUnit: Optional[Decimal] = None
+
+class PageResultOfSampleBasic(BaseIntModel):
+    Count: int
+    TotalCount: int
+    Result: Optional[SampleBasic] = None
+
+class QCTestControlSampleBasic(BaseIntModel):
+    Id: int
+    QCTest: QCTestBasic2
+    Sample: SampleBasic

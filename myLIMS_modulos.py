@@ -1,5 +1,6 @@
 import requests, json, sys, os, pandas as pd, traceback, re
 from keyring import get_password as get
+from typing import Type, TypeVar
 from myLIMS_class import *
 
 from win11toast import notify
@@ -57,14 +58,17 @@ def MensajeInicial(filename, funcion_log=None, funcion_print=print, config=None)
 
     sleep(3)
 
-def api_get(endpoint, APIdomain, token):
-    #Enviar solicitud GET a la API
-    out = requests.get(APIdomain+endpoint, 
+def api_get(endpoint, APIdomain, token, model: Type[T]) -> T:
+    
+    response = requests.get(APIdomain+endpoint, 
                     headers = {
                         "Content-Type": "application/json",
                         "x-access-key": token
                     })
-    return out
+    
+    response.raise_for_status()
+    data = response.json()
+    return model.model_validate(data)
 
 def api_post(endpoint, body, APIdomain, token, funcion_print=print):
     out = requests.post(
@@ -80,14 +84,29 @@ def api_post(endpoint, body, APIdomain, token, funcion_print=print):
         
     return out
 
-def get_account_ID(identification):
-    respuesta = api_get(f"SampleTypes?$filter=Identification eq '{identification}'")
+def get_account(identification: str, APIdomain, token, funcion_print=print) -> PageResult[AccountDetail]:
+    respuesta = api_get(f"Accounts?$filter=Identification eq '{identification}'", APIdomain, token, PageResult[AccountDetail])
 
-    return accountID
+    if respuesta.Count < 1:
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA {identification}")
+        return None
 
-def get_sampletype_ID(identification):
+    if respuesta.Count > 1:
+        funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
 
-    return sampletypeID
+    return respuesta.Result[0]
+
+def get_sampletype_ID(identification: str, APIdomain, token, funcion_print=print) -> PageResult[SampleTypeBasic]:
+    respuesta = api_get(f"SampleTypes?$filter=Identification eq '{identification}'", APIdomain, token, PageResult[SampleTypeBasic])
+
+    if respuesta.Count < 1:
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA {identification}")
+        return None
+
+    if respuesta.Count > 1:
+        funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
+
+    return respuesta.Result[0]
 
 def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print, funcion_log=print):
     sample_records = []
