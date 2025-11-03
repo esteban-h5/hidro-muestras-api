@@ -15,13 +15,47 @@ ExcelObjetivo   :		C:\Users\Hidrolab\Documents\Automatizacion\Automatizacion-mai
 ExcelEntrada    :   Base de datos implementación ADL.xlsx
 #
 #
-#Nombre columna Tabla comparativa
-HojaTC          :   Maestro Tabla comparativa
-#
-#
-#Nombre columna con Informacion de muestras
+#Nombre hoja con Informacion de muestras
 HojaIM          :   Muestras
+# COLUMNAS
+COL-indice_m                :   ID de muestra
+COL-id_muestras             :   N° en Mylims
+COL-identificacion          :   Identificación de muestra
+COL-matriz                  :   Matriz
+COL-empresa                 :   Empresa
+COL-cuenta_relacionada      :   Cuenta Relacionada
+COL-motivo                  :   Motivo
+COL-cliente_solicitante     :   Cliente solicitante (en caso de ser consultora)
+COL-lugar_muestreo          :   Lugar de Muestreo
+COL-punto_muestreo          :   Punto de muestreo
+COL-direccion_muestreo      :   Dirección de muestreo
+COL-estado                  :   Estado
+COL-municipio               :   Municipio
+COL-siralab                 :   Siralab
+COL-instrumento_ambiental   :   Instrumento ambiental
+COL-tipo_muestreo           :   Tipo de muestreo
+COL-consultora              :   Consultora?
+COL-coordenadas             :   Coordenadas
+COL-resp_muestreo           :   Resp Muestreo
+COL-proyecto                :   Proyecto
+COL-region                  :   Región
+COL-comuna                  :   Comuna
+COL-etfa                    :   ETFA
 #
 #
-#Nombre columna con Análisis
+# Nombre hoja con Análisis
 HojaA           :   Análisis
+# COLUMNAS
+COL-indice_a                :   ID muestra
+COL-metodo_id               :   MetodoId
+COL-grupo_id                :   Id Grupo
+COL-analisis_id             :   AnalisisId
+COL-u_medida_id             :   UMedidaId
+#
+#
+# Nombre hoja Tabla comparativa
+HojaTC          :   Maestro Tabla comparativa
+# COLUMNAS
+COL-tabla_comparativa       :   Tabla comparativa
+COL-spec_id                 :   Id
+COL-spec_valor              :   Valor
