@@ -72,16 +72,6 @@ try:
 
     eprint("[Leyendo Excel]")
 
-    try:
-        informacion_muestras_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM)
-        tabla_comparativa_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC)
-        analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA)
-
-    except ValueError as e:
-        input(e)
-        exit(1)
-
-    eprint("[Formateando Datos]")
 
     col_fmt = {
         "col-indice_m"              : config["COL-indice_m"],
@@ -105,19 +95,31 @@ try:
         "col-resp_muestreo"         : config["COL-resp_muestreo"],
         "col-proyecto"              : config["COL-proyecto"],
         "col-region"                : config["COL-region"],
+        "col-departamento"          : config["COL-departamento"],
         "col-comuna"                : config["COL-comuna"],
         "col-etfa"                  : config["COL-etfa"],
 
-        "col-indice_a"              : config["ID muestra"],
-        "col-metodo_id"             : config["MetodoId"],
-        "col-grupo_id"              : config["Id Grupo"],
-        "col-analisis_id"           : config["AnalisisId"],
-        "col-u_medida_id"           : config["UMedidaId"],
+        "col-indice_a"              : config["COL-indice_a"],
+        "col-metodo_id"             : config["COL-metodo_id"],
+        "col-grupo_id"              : config["COL-grupo_id"],
+        "col-analisis_id"           : config["COL-analisis_id"],
+        "col-u_medida_id"           : config["COL-u_medida_id"],
 
-        "col-tabla_comparativa"     : config["Tabla comparativa"],
-        "col-spec_id"               : config["Id"],
-        "col-spec_valor"            : config["Valor"],
+        "col-tabla_comparativa"     : config["COL-tabla_comparativa"],
+        "col-spec_id"               : config["COL-spec_id"],
+        "col-spec_valor"            : config["COL-spec_valor"],
     }
+
+    try:
+        informacion_muestras_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM).dropna(subset=[col_fmt["col-indice_m"]])
+        tabla_comparativa_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC).dropna(subset=[col_fmt["col-spec_id"]])
+        analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA).dropna(subset=[col_fmt["col-indice_a"]])
+
+    except ValueError as e:
+        input(e)
+        exit(1)
+
+    eprint("[Formateando Datos]")
 
     try:
         analisis_group = (
@@ -135,7 +137,7 @@ try:
         )
 
         informacion_muestras_df["col-infos"] = informacion_muestras_df[col_fmt["col-indice_m"]].map(analisis_group)
-        sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual, funcion_log=logprint, funcion_print=eprint)
+        sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual, getdomain=APIdomain, gettoken=token, funcion_log=logprint, funcion_print=eprint)
 
     except KeyError as e:
         input(f"Error columna {e} no encontrada, enter para cerrar...")

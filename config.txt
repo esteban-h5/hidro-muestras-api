@@ -39,6 +39,7 @@ COL-coordenadas             :   Coordenadas
 COL-resp_muestreo           :   Resp Muestreo
 COL-proyecto                :   Proyecto
 COL-region                  :   Región
+COL-departamento            :   Departamento
 COL-comuna                  :   Comuna
 COL-etfa                    :   ETFA
 #

@@ -54,17 +54,17 @@ def MensajeInicial(filename, funcion_log=None, funcion_print=print, config=None)
     
     if funcion_log != None and config != None:
         funcion_log(f"Config:\n{'\n'.join(f'- {x}: {y}' for x,y in config.items())}"+
-                    f'-------------------------\n')
+                    f'\n-------------------------\n')
 
     sleep(3)
 
 def api_get(endpoint, APIdomain, token, model: Type[T]) -> T:
     
     response = requests.get(APIdomain+endpoint, 
-                    headers = {
-                        "Content-Type": "application/json",
-                        "x-access-key": token
-                    })
+                headers = {
+                    "Content-Type": "application/json",
+                    "x-access-key": token
+                })
     
     response.raise_for_status()
     data = response.json()
@@ -88,33 +88,78 @@ def get_account(identification: str, APIdomain, token, funcion_print=print) -> P
     respuesta = api_get(f"Accounts?$filter=Identification eq '{identification}'", APIdomain, token, PageResult[AccountDetail])
 
     if respuesta.Count < 1:
-        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA {identification}")
-        return None
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA CUENTA {identification}")
+        empty_obj = AccountDetail(**{f: None for f in AccountDetail.model_fields})
+        return empty_obj
 
     if respuesta.Count > 1:
         funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
 
     return respuesta.Result[0]
 
-def get_sampletype_ID(identification: str, APIdomain, token, funcion_print=print) -> PageResult[SampleTypeBasic]:
+def get_sampletype(identification: str, APIdomain, token, funcion_print=print) -> PageResult[SampleTypeBasic]:
     respuesta = api_get(f"SampleTypes?$filter=Identification eq '{identification}'", APIdomain, token, PageResult[SampleTypeBasic])
 
     if respuesta.Count < 1:
-        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA {identification}")
-        return None
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA TIPO DE MUESTRA {identification}")
+        empty_obj = SampleTypeBasic(**{f: None for f in SampleTypeBasic.model_fields})
+        return empty_obj
 
     if respuesta.Count > 1:
         funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
 
     return respuesta.Result[0]
 
-def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print, funcion_log=print):
+def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken, funcion_print=print, funcion_log=print):
     sample_records = []
 
     ############################
     # Definir variables de paises
     ############################
 
+    if paisActual == "colombia":
+        centro_servicio = 24
+        lista_precio = 106
+        info_lista= lambda df: [
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-cliente_solicitante"]],
+                InfoId=13139,Attribute=None,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-lugar_muestreo"]],
+                InfoId=11268,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-punto_muestreo"]],
+                InfoId=11269,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-direccion_muestreo"]],
+                InfoId=11270,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-proyecto"]],
+                InfoId=13098,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-departamento"]],
+                InfoId=11262,Attribute=None,InfoGroupId=2),
+                
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-ciudad"]],
+                InfoId=11209,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-instrumento_ambiental"]],
+                InfoId=13097,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-tipo_muestreo"]],
+                InfoId=13145,Attribute=None,InfoGroupId=2),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-consultora"]],
+                InfoId=13609,Attribute=2,InfoGroupId=102),
+
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-coordenadas"]],
+                InfoId=11044,Attribute=0,InfoGroupId=2),
+                
+            SampleInfoInsert(DisplayValue=df[col_fmt["col-resp_muestreo"]],
+                InfoId=474,Attribute=None,InfoGroupId=102),
+        ]
+
+    
     if paisActual == "mexico":
         centro_servicio = 25
         lista_precio = 107
@@ -221,20 +266,29 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, funcion_print=print
                                         SpecificationId=fila_tabla_comparativa[col_fmt["col-spec_valor"]]
                                     )
             
-            account_info = get_account(muestra[col_fmt["col-empresa"]])
-            sample_type  = get_sampletype(muestra[col_fmt["col-matriz"]])
+            if muestra[col_fmt["col-empresa"]].isdigit():
+                account_id = int(muestra[col_fmt["col-empresa"]])
+            else:
+                account_info    = get_account(muestra[col_fmt["col-empresa"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                account_id      = account_info.Id
+
+            if muestra[col_fmt["col-matriz"]].isdigit():
+                sample_t_id = int(muestra[col_fmt["col-matriz"]])
+            else:
+                sample_type     = get_sampletype(muestra[col_fmt["col-matriz"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                sample_t_id     = sample_type.Id
 
             solicitud = SampleInsert(
                 Identification=         muestra[col_fmt["col-identificacion"]],
                 ControlIdentification=  None,
                 TakenDateTime=          None,
-                SampleTypeId=           sample_type.Id,
+                SampleTypeId=           sample_t_id,
                 ServiceCenterId=        centro_servicio,
                 CollectionPointId=      None,
                 PriceListId=            lista_precio,
                 ConclusionTime=         None,
                 ConclusionTimeFixed=    False,
-                AccountId=              account_info.Id,
+                AccountId=              account_id,
                 RelatedAccountId=       muestra[col_fmt["col-cuenta_relacionada"]],
                 SampleReasonId=         muestra[col_fmt["col-motivo"]],
                 ReferenceKey=           None,

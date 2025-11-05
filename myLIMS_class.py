@@ -1,5 +1,5 @@
 from pydantic import BaseModel, field_validator, ValidationError
-from typing import Optional, List, Generic, TypeVar
+from typing import Optional, List, Generic, TypeVar, Union
 from datetime import datetime, date
 from pydantic import BaseModel
 from decimal import Decimal
@@ -56,10 +56,6 @@ class PageResult(BaseIntModel, Generic[T]):
     Count: int                   # registros en esta página
     TotalCount: int              # total de registros que cumplen el criterio
 
-
-# https://swagger.mylimsweb.cloud/ResourceModel/AccountDetail.html
-# https://swagger.mylimsweb.cloud/Api/GET-api-v2-SampleTypes.html
-
 class SampleInfoInsert(BaseIntModel):
     InfoId:	                    int
     DisplayValue:               Optional[str]
@@ -88,13 +84,13 @@ class SampleInsert(BaseIntModel):
     Identification:         str	
     ControlIdentification:  Optional[str]	
     TakenDateTime:          Optional[date]	
-    SampleTypeId:           str	#get_int
+    SampleTypeId:           Optional[Union[str, int]]	#get_int
     ServiceCenterId:        int	
     CollectionPointId:      Optional[int]	
     PriceListId:            int 	
     ConclusionTime:         Optional[int]	
     ConclusionTimeFixed:    bool	
-    AccountId:              str	#get_int
+    AccountId:              Optional[Union[str, int]] #get_int
     RelatedAccountId:       Optional[int]	
     SampleReasonId:         Optional[int]	
     ReferenceKey:           Optional[str]	
@@ -109,25 +105,25 @@ class SampleInsert(BaseIntModel):
     Specifications:         Optional[SampleSpecificationInsert] = None
 
 class User(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
     Email: Optional[str] = None
 
 class ServiceCenter(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
 
 class AccountTypeBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     RequireRegistryNumber: bool
     AccountTypeRegistryTypeId: Optional[int] = None
     Id: int
     Identification: str
 
 class PriceListBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Expire: Optional[datetime] = None
     ConsiderServiceCenterPriceListFromSampleOrWork: bool
     Id: int
@@ -138,7 +134,7 @@ class AccountBasic(BaseIntModel):
     ReferenceKey: Optional[str] = None
     AccountType: AccountTypeBasic
     PriceList: Optional[PriceListBasic] = None
-    Active: bool
+    Active: Optional[bool] = None
     RelatedAccountRequired: bool
     RegistryNumber: Optional[str] = None
     CultureId: Optional[str] = None
@@ -167,7 +163,7 @@ class CollectionPointClassBasic(BaseIntModel):
     Identification: str
 
 class CollectionPointBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Address1: str
     ZipCode: str
     District: str
@@ -216,7 +212,7 @@ class InfoOptionBasic(BaseIntModel):
 class InfoBasic(BaseIntModel):
     InfoTypeId: int
     InfoType: InfoTypeBasic
-    Active: bool
+    Active: Optional[bool] = None
     MeasurementUnit: MeasurementUnitBasic
     ForceScale: int
     ForceSignifDigits: int
@@ -242,13 +238,13 @@ class InfoIdentification(BaseIntModel):
 
 
 class ServiceCenterBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     PriceList: Optional[PriceListBasic] = None
     Id: int
     Identification: str
 
 class SampleConclusionBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
 
@@ -279,7 +275,7 @@ class ServiceAreaBasic(BaseIntModel):
     ServiceCenter: ServiceCenterBasic
     ExtraTime: int
     ExternalServiceArea: bool
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
 
@@ -290,7 +286,7 @@ class LicenseGroupBasic(BaseIntModel):
     UserEditableAccessCount: int
 
 class UserBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     CultureId: Optional[str] = None
     Login: Optional[str] = None
     Email: Optional[str] = None
@@ -313,7 +309,7 @@ class SampleStatusHistoryBasic(BaseIntModel):
     EditionDateTime: Optional[datetime] = None
 
 class SampleReasonBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
 
@@ -324,7 +320,7 @@ class SampleClassBasic(BaseIntModel):
 class SampleTypeParentBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class SamplePublishTypeBasic(BaseIntModel):
     Id: int
@@ -332,8 +328,8 @@ class SamplePublishTypeBasic(BaseIntModel):
 
 class SampleTypeBasic(BaseIntModel):
     Prefix: str	
-    Active: bool	
-    SampleClassId: int
+    Active: Optional[bool] = None	
+    SampleClassId: Optional[int] = None
     SampleClass: SampleClassBasic	
     SamplePublishTypeId: int
     SamplePublishType: SamplePublishTypeBasic	
@@ -355,7 +351,7 @@ class AccountDetail(BaseIntModel):
     Complement: str
     ReferenceKey: Optional[str]
     AccountType: AccountTypeBasic	
-    Active: bool
+    Active: Optional[bool] = None
     RelatedAccountRequired: bool	
     RegistryNumber: Optional[str] = None
     CultureId: Optional[str] = None
@@ -369,7 +365,7 @@ class WorkBasic(BaseIntModel):
     Number: int
     Year: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
     ReferenceKey: Optional[str] = None
     Confidential: bool
     Finished: bool
@@ -391,17 +387,17 @@ class SampleWorkBasic(BaseIntModel):
 class WorkClassBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class WorkConclusionBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class WorkFlowStepBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class WorkFlowBasic(BaseIntModel):
     Id: int
@@ -425,7 +421,7 @@ class PriorityBasic(BaseIntModel):
 class WorkSubclassBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class WorkTypeSectionConfigBasic(BaseIntModel):
     SectionId: int
@@ -436,7 +432,7 @@ class WorkTypeBasic(BaseIntModel):
     Id: int
     MasterId: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
     Confidential: bool
     LastVersion: bool
     Version: int
@@ -444,7 +440,7 @@ class WorkTypeBasic(BaseIntModel):
     SectionConfigs: List[WorkTypeSectionConfigBasic]
 
 class AnalysisGroupBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     KeepLink: bool
     ControlPlan: bool
     Id: int
@@ -473,11 +469,11 @@ class EntityIdentification(BaseIntModel):
 class EquipmentTypeBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class EquipmentBasic(BaseIntModel):
     EquipmentType: EquipmentTypeBasic
-    Active: bool
+    Active: Optional[bool] = None
     AvailableSchedule: bool
     Id: int
     Identification: str
@@ -495,7 +491,7 @@ class MethodStatusBehaviorBasic(BaseIntModel):
     Identification: str
 
 class MethodStatusBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     MethodStatusBehaviorId: int
     MethodStatusBehavior: MethodStatusBehaviorBasic
     Id: int
@@ -506,7 +502,7 @@ class MethodStatusIdentification(BaseIntModel):
     Identification: str
 
 class MethodMasterBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
 
@@ -525,7 +521,7 @@ class MethodTypeFlowStatusBasic(BaseIntModel):
 class MethodTypeBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
     RequiredMethodReferenceMethod: bool
     FlowStatus: List[MethodTypeFlowStatusBasic]
 
@@ -534,7 +530,7 @@ class MethodBasic(BaseIntModel):
     Version: int
     LastVersion: bool
     QCRoutineBatchIds: List[int]
-    Active: bool
+    Active: Optional[bool] = None
     Duration: Decimal
     AvailableSchedule: bool
     Master: MethodMasterBasic
@@ -550,13 +546,13 @@ class MultiCurrencyConfigCurrencyIdIdentification(BaseIntModel):
 class PriceItemTypeBasic(BaseIntModel):
     Id: int
     Identification: str
-    Active: bool
+    Active: Optional[bool] = None
 
 class PriceItemBasic(BaseIntModel):
     PriceItemType: PriceItemTypeBasic
     Price: Decimal
     Bill: bool
-    Active: bool
+    Active: Optional[bool] = None
     EditionUser: 'UserBasic'
     MultiCurrencyConfigCurrencyId: int
     MultiCurrencyConfigCurrency: MultiCurrencyConfigCurrencyIdIdentification
@@ -564,7 +560,7 @@ class PriceItemBasic(BaseIntModel):
     Identification: str
 
 class PriorityBasic(BaseIntModel):
-    Active: bool
+    Active: Optional[bool] = None
     Id: int
     Identification: str
 
@@ -639,19 +635,19 @@ class SampleStatusIdentification(BaseIntModel):
 
 class SampleTypeBasic(BaseIntModel):
     Prefix: Optional[str] = None
-    Active: bool
-    SampleClassId: int
-    SampleClass: SampleClassBasic
-    SamplePublishTypeId: int
-    SamplePublishType: SamplePublishTypeBasic
-    SampleReasonId: int
-    SampleReason: 'SampleReasonBasic'
-    SampleTypeParentId: int
-    SampleTypeParent: SampleTypeParentBasic
+    Active: Optional[bool] = None
+    SampleClassId: Optional[int] = None
+    SampleClass: Optional[SampleClassBasic] = None
+    SamplePublishTypeId: Optional[int]= None
+    SamplePublishType: Optional[SamplePublishTypeBasic]= None
+    SampleReasonId: Optional[int]= None
+    SampleReason: Optional['SampleReasonBasic']= None
+    SampleTypeParentId: Optional[int]= None
+    SampleTypeParent: Optional[SampleTypeParentBasic]= None
     ReferenceKey: Optional[str] = None
-    PackagingAlert: bool
-    Id: int
-    Identification: str
+    PackagingAlert: Optional[bool]= None
+    Id: Optional[int] = None
+    Identification:  Optional[str] = None
 
 class SendEmailRecipientIdentification(BaseIntModel):
     Id: int
@@ -672,7 +668,7 @@ class SendEmailBasic(BaseIntModel):
     MethodStatus: MethodStatusIdentification
     StatusId: int
     Status: SendEmailStatusIdentification
-    Active: bool
+    Active: Optional[bool] = None
     SendEmailRecipientId: int
     SendEmailRecipient: SendEmailRecipientIdentification
 
@@ -692,7 +688,7 @@ class SampleBasic(BaseIntModel):
     Year: int
     SubNumber: int
     Revision: int
-    Active: bool
+    Active: Optional[bool] = None
     SyncPortal: bool
     Received: bool
     Finalized: bool
@@ -744,7 +740,7 @@ class SampleDetail(BaseIntModel):
     PriceUpdateDateTime: Optional[datetime] = None
     EditionDateTime: Optional[datetime] = None
     ActivationDateTime: Optional[datetime] = None
-    Active: bool
+    Active: Optional[bool] = None
     SyncPortal: bool
     Received: bool
     Finalized: bool
