@@ -110,6 +110,19 @@ def get_sampletype(identification: str, APIdomain, token, funcion_print=print) -
 
     return respuesta.Result[0]
 
+def get_specification(identification: str, APIdomain, token, funcion_print=print) -> PageResult[SpecificationBasic]:
+    respuesta = api_get(f"Specifications?$filter=Identification eq '{identification}' and Active eq true", APIdomain, token, PageResult[SampleTypeBasic])
+
+    if respuesta.Count < 1:
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA TIPO DE MUESTRA {identification}")
+        empty_obj = SpecificationBasic(**{f: None for f in SpecificationBasic.model_fields})
+        return empty_obj
+
+    if respuesta.Count > 1:
+        funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
+
+    return respuesta.Result[0]
+
 def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken, funcion_print=print, funcion_log=print):
     sample_records = []
 
@@ -258,13 +271,6 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken
     
     for idx, (_, muestra) in enumerate(muestras.iterrows(), start=1):
         try:
-            spec_id = muestra[col_fmt["col-tabla_comparativa"]]
-            fila_tabla_comparativa = tabla_maestros[tabla_maestros[col_fmt["col-spec_id"]] == spec_id]
-        
-            specification_record  = SampleSpecificationInsert( 
-                                        # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
-                                        SpecificationId=fila_tabla_comparativa[col_fmt["col-spec_valor"]]
-                                    )
             
             if muestra[col_fmt["col-empresa"]].isdigit():
                 account_id = int(muestra[col_fmt["col-empresa"]])
@@ -272,11 +278,25 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken
                 account_info    = get_account(muestra[col_fmt["col-empresa"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
                 account_id      = account_info.Id
 
+
             if muestra[col_fmt["col-matriz"]].isdigit():
                 sample_t_id = int(muestra[col_fmt["col-matriz"]])
             else:
                 sample_type     = get_sampletype(muestra[col_fmt["col-matriz"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
                 sample_t_id     = sample_type.Id
+
+
+            if muestra[col_fmt["col-tabla_comparativa"]].isdigit():
+                spec_id = int(muestra[col_fmt["col-matriz"]])
+            else:
+                spec_type     = get_specification(muestra[col_fmt["col-tabla_comparativa"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                spec_id     = spec_type.Id
+
+
+            specification_record  = SampleSpecificationInsert( 
+                                        # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
+                                        SpecificationId=spec_id
+                                    )
 
             solicitud = SampleInsert(
                 Identification=         muestra[col_fmt["col-identificacion"]],
@@ -317,7 +337,7 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken
 def GetConfig(dirConfig, encode="utf-8"):
     
     with open(dirConfig, "r", encoding=encode) as configTXT:
-        lineas = [_.split(":") for _ in configTXT.read().split("\n") if _[0] != "#" and _ != ""]
+        lineas = [_.split(":") for _ in configTXT.read().split("\n") if _ != "" and _[0] != "#"]
         configDict = {}
 
         for items in lineas:

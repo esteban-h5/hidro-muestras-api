@@ -156,9 +156,10 @@ try:
 
         #Subida API
         data = json.loads(record)
-        eprint(f"=>{json.dumps(data, indent=4, ensure_ascii=False)}")
+        # eprint(f"=>{json.dumps(data, indent=4, ensure_ascii=False)}")
+        eprint(f"=>{data}")
 
-        """
+        # """
         data_api = api_post("samples", body=record, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)
         
@@ -170,8 +171,9 @@ try:
             n_muestra = int(data_api.json())
             eprint(f"[Muestra {n_muestra} creada ({status})]")
 
-        df_salida.loc[df_salida[col_fmt["col-indice-m"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
-        """
+        df_salida.loc[df_salida[col_fmt["col-indice_m"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
+        input("Enter para continuar...")
+        # """
 
     #AGREGAR VARIAS HOJAS
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))

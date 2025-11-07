@@ -326,6 +326,16 @@ class SamplePublishTypeBasic(BaseIntModel):
     Id: int
     Identification: str
 
+class SpecificationBasic(BaseIntModel):
+    IdAux: int
+    Version: int
+    LastVersion: bool
+    Description: str
+    Active: bool
+    ControlPlan: bool
+    Id: int
+    Identification: str
+
 class SampleTypeBasic(BaseIntModel):
     Prefix: str	
     Active: Optional[bool] = None	
