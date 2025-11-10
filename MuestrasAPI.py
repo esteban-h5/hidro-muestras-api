@@ -18,12 +18,11 @@ try:
         ExcelEntrada    =   config["ExcelEntrada"]
         ExcelObjetivo   =   config["ExcelObjetivo"]
 
-        HojaTC          =   config["HojaTC"]
         HojaIM          =   config["HojaIM"]
         HojaA           =   config["HojaA"]
 
     except KeyError as e:
-        raise (f"Error en archivo de configuración, falta el valor de {e}\n\nEnter para cerrar...")
+        raise Exception(f"Error en archivo de configuración, falta el valor de {e}\n\nEnter para cerrar...")
     
     if not os.path.isdir( os.path.join(wd,"log") ): os.mkdir(os.path.join(wd,"log"))
 
@@ -48,8 +47,9 @@ try:
         sys.stderr = log_file
 
     MensajeInicial(file_name, funcion_print=eprint, config=config, funcion_log=logprint)
+    eprint(f"[País Actual: {paisActual}]")
+    
     ExcelEntrada = os.path.join(wd,ExcelEntrada)
-
     if not os.path.exists(ExcelEntrada):
         print("Archivo Excel no encontrado, seleccionar...")
         ExcelEntrada = filedialog.askopenfilename(
@@ -57,14 +57,16 @@ try:
             initialdir=wd,
             filetypes=[("Excel files", "*.xlsx *.xls")]
         )
-        
         if not ExcelEntrada:  # si el usuario cierra sin seleccionar
             input("No se seleccionó ningún archivo. Enter para salir...")
             exit(1)
     
+    #Comprobar excel de salida, volver a abrir al terminar
     if ExcelObjetivo and not os.path.exists(ExcelObjetivo):
-        print(f"Excel para guardar muestras no encontrado!\n\tDirectorio: {ExcelObjetivo}")
+        eprint(f"Excel para guardar muestras no encontrado!\n\tDirectorio: {ExcelObjetivo}")
         ExcelObjetivo = ""
+    else:
+        eprint(f"[Guardando muestras en {os.path.basename(ExcelObjetivo)}]")
 
     if not token:
         input("No se encontro token de API. Enter para cerrar...")
@@ -72,56 +74,60 @@ try:
 
     eprint("[Leyendo Excel]")
 
-
     col_fmt = {
-        "col-indice_m"              : config["COL-indice_m"],
-        "col-id_muestras"           : config["COL-id_muestras"],
-        "col-identificacion"        : config["COL-identificacion"],
-        "col-matriz"                : config["COL-matriz"],
-        "col-empresa"               : config["COL-empresa"],
-        "col-cuenta_relacionada"    : config["COL-cuenta_relacionada"],
-        "col-motivo"                : config["COL-motivo"],
-        "col-cliente_solicitante"   : config["COL-cliente_solicitante"],
-        "col-lugar_muestreo"        : config["COL-lugar_muestreo"],
-        "col-punto_muestreo"        : config["COL-punto_muestreo"],
-        "col-direccion_muestreo"    : config["COL-direccion_muestreo"],
-        "col-estado"                : config["COL-estado"],
-        "col-municipio"             : config["COL-municipio"],
-        "col-siralab"               : config["COL-siralab"],
-        "col-instrumento_ambiental" : config["COL-instrumento_ambiental"],
-        "col-tipo_muestreo"         : config["COL-tipo_muestreo"],
-        "col-consultora"            : config["COL-consultora"],
-        "col-coordenadas"           : config["COL-coordenadas"],
-        "col-resp_muestreo"         : config["COL-resp_muestreo"],
-        "col-proyecto"              : config["COL-proyecto"],
-        "col-region"                : config["COL-region"],
-        "col-departamento"          : config["COL-departamento"],
-        "col-comuna"                : config["COL-comuna"],
-        "col-etfa"                  : config["COL-etfa"],
+        "col-indice_m"              : config["COL-indice_m"].lower(),
+        "col-id_muestras"           : config["COL-id_muestras"].lower(),
+        "col-identificacion"        : config["COL-identificacion"].lower(),
+        "col-matriz"                : config["COL-matriz"].lower(),
+        "col-empresa"               : config["COL-empresa"].lower(),
+        "col-cuenta_relacionada"    : config["COL-cuenta_relacionada"].lower(),
+        "col-motivo"                : config["COL-motivo"].lower(),
+        "col-cliente_solicitante"   : config["COL-cliente_solicitante"].lower(),
+        "col-lugar_muestreo"        : config["COL-lugar_muestreo"].lower(),
+        "col-punto_muestreo"        : config["COL-punto_muestreo"].lower(),
+        "col-direccion_muestreo"    : config["COL-direccion_muestreo"].lower(),
+        "col-estado"                : config["COL-estado"].lower(),
+        "col-municipio"             : config["COL-municipio"].lower(),
+        "col-siralab"               : config["COL-siralab"].lower(),
+        "col-instrumento_ambiental" : config["COL-instrumento_ambiental"].lower(),
+        "col-tipo_muestreo"         : config["COL-tipo_muestreo"].lower(),
+        "col-consultora"            : config["COL-consultora"].lower(),
+        "col-coordenadas"           : config["COL-coordenadas"].lower(),
+        "col-resp_muestreo"         : config["COL-resp_muestreo"].lower(),
+        "col-proyecto"              : config["COL-proyecto"].lower(),
+        "col-region"                : config["COL-region"].lower(),
+        "col-departamento"          : config["COL-departamento"].lower(),
+        "col-comuna"                : config["COL-comuna"].lower(),
+        "col-etfa"                  : config["COL-etfa"].lower(),
+        "col-tabla_comp"            : config["COL-tabla_comp"].lower(),
 
-        "col-indice_a"              : config["COL-indice_a"],
-        "col-metodo_id"             : config["COL-metodo_id"],
-        "col-grupo_id"              : config["COL-grupo_id"],
-        "col-analisis_id"           : config["COL-analisis_id"],
-        "col-u_medida_id"           : config["COL-u_medida_id"],
+        "col-indice_a"              : config["COL-indice_a"].lower(),
+        "col-metodo_id"             : config["COL-metodo_id"].lower(),
+        "col-grupo_id"              : config["COL-grupo_id"].lower(),
+        "col-analisis_id"           : config["COL-analisis_id"].lower(),
+        "col-u_medida_id"           : config["COL-u_medida_id"].lower(),
 
-        "col-tabla_comparativa"     : config["COL-tabla_comparativa"],
-        "col-spec_id"               : config["COL-spec_id"],
-        "col-spec_valor"            : config["COL-spec_valor"],
+        "col-std_id_muestra"        : config["COL-std_id_muestra"],
     }
 
     try:
-        informacion_muestras_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM).dropna(subset=[col_fmt["col-indice_m"]])
-        tabla_comparativa_df = pd.read_excel(ExcelEntrada, sheet_name=HojaTC).dropna(subset=[col_fmt["col-spec_id"]])
-        analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA).dropna(subset=[col_fmt["col-indice_a"]])
+        #Leer dataframes con columnas en minusculas y filas con PK no vacía
+        informacion_muestras_df = pd.read_excel(ExcelEntrada, sheet_name=HojaIM)
+        analisis_df = pd.read_excel(ExcelEntrada, sheet_name=HojaA)
 
     except ValueError as e:
         input(e)
         exit(1)
 
-    eprint("[Formateando Datos]")
-
     try:
+        eprint("[Formateando Datos]")
+
+        informacion_muestras_df.columns = informacion_muestras_df.columns.str.lower()
+        analisis_df.columns = analisis_df.columns.str.lower()
+        
+        informacion_muestras_df = informacion_muestras_df.dropna(subset=[col_fmt["col-indice_m"]])
+        analisis_df = analisis_df.dropna(subset=[col_fmt["col-indice_a"]])
+        
         analisis_group = (
             analisis_df.groupby(col_fmt["col-indice_a"])
             .apply(lambda df: [
@@ -137,10 +143,17 @@ try:
         )
 
         informacion_muestras_df["col-infos"] = informacion_muestras_df[col_fmt["col-indice_m"]].map(analisis_group)
-        sample_records = FormatoDF(informacion_muestras_df, tabla_comparativa_df, col_fmt, paisActual, getdomain=APIdomain, gettoken=token, funcion_log=logprint, funcion_print=eprint)
+
+        eprint(f"[Construyendo solicitudes: {len(informacion_muestras_df)}]")
+        sample_records = FormatoDF(informacion_muestras_df, col_fmt, paisActual, getdomain=APIdomain, gettoken=token, funcion_log=logprint, funcion_print=eprint)
 
     except KeyError as e:
-        input(f"Error columna {e} no encontrada, enter para cerrar...")
+        valor = e.args[0][0]      
+        llave = obtener_llave_por_valor(col_fmt, valor)
+        if llave:
+            input(f"Error columna de config '{llave}' ('{valor}') no encontrada, enter para cerrar...")
+        else:
+            input(f"Error columna {valor} no encontrada, enter para cerrar...")
         exit(1)
 
     eprint("[Subiendo Solicitudes]")
@@ -150,19 +163,21 @@ try:
 
     df_salida = informacion_muestras_df.copy()
     del df_salida["col-infos"]
-    
+
     for idx, record in enumerate(sample_records, start=1):
         eprint(f"{idx}/{total_solicitudes}")
 
         #Subida API
         data = json.loads(record)
+        
         # eprint(f"=>{json.dumps(data, indent=4, ensure_ascii=False)}")
-        eprint(f"=>{data}")
+        # eprint(f"=>{data}")
 
-        # """
         data_api = api_post("samples", body=record, token=token, APIdomain=APIdomain, funcion_print=None)
         status = int(data_api.status_code)
         
+        log_status(status, funcion_print=logprint)
+
         if status < 200 or status >= 300:
             eprint(f"Error muestra {idx} - estado API: {status}")
             lista_errores.append(data_api)
@@ -170,11 +185,12 @@ try:
         else:
             n_muestra = int(data_api.json())
             eprint(f"[Muestra {n_muestra} creada ({status})]")
-
-        df_salida.loc[df_salida[col_fmt["col-indice_m"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
-        input("Enter para continuar...")
-        # """
-
+        
+        if ExcelObjetivo:
+            FilaAgregarXLSX(ExcelObjetivo, n_muestra, colnames=[col_fmt["col-std_id_muestra"]], except_kill=False, except_create=True)
+        
+        df_salida.loc[df_salida[col_fmt["col-id_muestras"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
+        
     #AGREGAR VARIAS HOJAS
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))
 

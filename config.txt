@@ -1,31 +1,35 @@
 # Variable del pais actual (no importan mayusculas ni tildes)
 # Chile - Perú - Colombia - México
-paisActual      :   Chile
+paisActual      :   Mexico
 #
 #
-#URL principal donde la API accedera
+# URL principal donde la API accedera
 api-url         :   https://hidrolab.mylimsweb.cloud/api/v2/
 #
 #
-#Direccion completa de excel donde se guardaran las muestras
-ExcelObjetivo   :		C:\Users\Hidrolab\Documents\Automatizacion\Automatizacion-main\Registros Pendientes
+# Direccion completa de excel donde se guardaran las muestras
+ExcelObjetivo   :		C:\Users\Hidrolab\Documents\Automatizacion\Automatizacion-main\Registros Pendientes\RegistroAuxiliar.xlsx
 #
 #
-#Nombre de excel con muestras a crear
-ExcelEntrada    :   Base de datos implementación ADL.xlsx
+# Nombre de excel con muestras a crear (Buscar en directorio de script)
+ExcelEntrada    :   Copia de Hidrolab MTY _ Planilla de carga de muestras (WALMART).xlsx
 #
 #
-#Nombre hoja con Informacion de muestras
+# COLUMNA EXCEL SALIDA PARA DEJAR NUEVAS MUESTRAS (Importan mayusculas)
+COL-std_id_muestra          :   ID MUESTRAS
+#
+#
+# Nombre hoja con Informacion de muestras
 HojaIM          :   Muestras
 # COLUMNAS
-COL-indice_m                :   ID de muestra
-COL-id_muestras             :   N° en Mylims
+COL-indice_m                :   N° # ID de muestra
+COL-id_muestras             :   ID muestra # N° en Mylims
 COL-identificacion          :   Identificación de muestra
 COL-matriz                  :   Matriz
 COL-empresa                 :   Empresa
 COL-cuenta_relacionada      :   Cuenta Relacionada
 COL-motivo                  :   Motivo
-COL-cliente_solicitante     :   Cliente solicitante (en caso de ser consultora)
+COL-cliente_solicitante     :   Cliente solicitante
 COL-lugar_muestreo          :   Lugar de Muestreo
 COL-punto_muestreo          :   Punto de muestreo
 COL-direccion_muestreo      :   Dirección de muestreo
@@ -42,6 +46,7 @@ COL-region                  :   Región
 COL-departamento            :   Departamento
 COL-comuna                  :   Comuna
 COL-etfa                    :   ETFA
+COL-tabla_comp              :   Tabla comparativa
 #
 #
 # Nombre hoja con Análisis
@@ -52,11 +57,3 @@ COL-metodo_id               :   MetodoId
 COL-grupo_id                :   Id Grupo
 COL-analisis_id             :   AnalisisId
 COL-u_medida_id             :   UMedidaId
-#
-#
-# Nombre hoja Tabla comparativa
-HojaTC          :   Maestro Tabla comparativa
-# COLUMNAS
-COL-tabla_comparativa       :   Tabla comparativa
-COL-spec_id                 :   Id
-COL-spec_valor              :   Valor

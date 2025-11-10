@@ -3,8 +3,10 @@ from keyring import get_password as get
 from typing import Type, TypeVar
 from myLIMS_class import *
 
-from win11toast import notify
+from openpyxl import load_workbook
+from zipfile import BadZipFile
 from tkinter import filedialog
+from win11toast import notify
 from datetime import datetime
 from time import sleep
 from time import time
@@ -84,6 +86,7 @@ def api_post(endpoint, body, APIdomain, token, funcion_print=print):
         
     return out
 
+
 def get_account(identification: str, APIdomain, token, funcion_print=print) -> PageResult[AccountDetail]:
     respuesta = api_get(f"Accounts?$filter=Identification eq '{identification}'", APIdomain, token, PageResult[AccountDetail])
 
@@ -123,7 +126,7 @@ def get_specification(identification: str, APIdomain, token, funcion_print=print
 
     return respuesta.Result[0]
 
-def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken, funcion_print=print, funcion_log=print):
+def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=print, funcion_log=print):
     sample_records = []
 
     ############################
@@ -285,11 +288,11 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken
                 sample_type     = get_sampletype(muestra[col_fmt["col-matriz"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
                 sample_t_id     = sample_type.Id
 
-
-            if muestra[col_fmt["col-tabla_comparativa"]].isdigit():
-                spec_id = int(muestra[col_fmt["col-matriz"]])
+            #is float
+            if muestra[col_fmt["col-tabla_comp"]].isdigit():
+                spec_id = int(muestra[col_fmt["col-tabla_comp"]])
             else:
-                spec_type     = get_specification(muestra[col_fmt["col-tabla_comparativa"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                spec_type     = get_specification(muestra[col_fmt["col-tabla_comp"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
                 spec_id     = spec_type.Id
 
 
@@ -337,11 +340,17 @@ def FormatoDF(muestras, tabla_maestros, col_fmt, paisActual, getdomain, gettoken
 def GetConfig(dirConfig, encode="utf-8"):
     
     with open(dirConfig, "r", encoding=encode) as configTXT:
-        lineas = [_.split(":") for _ in configTXT.read().split("\n") if _ != "" and _[0] != "#"]
+        lineas = []
+        for linea in configTXT.read().split("\n"):
+
+            if linea[0] == "#" or linea == "" : continue
+            if "#" in linea: linea = linea.split("#")[0].strip()
+                
+            lineas.append( linea.split(":") )
+        
         configDict = {}
 
         for items in lineas:
-            
             # llave = items[0].strip().replace("\t","")
             # valor = re.sub(r'^[ \t]+', '', ":".join(items[1:]))
             
@@ -374,3 +383,112 @@ if __name__ == '__main__':
           f"Lista de cambios:\n{changelog}\n\n"+
           f"Enter para cerrar")
     
+
+def AbrirXLSX(dirExcel, colnames, except_kill=True, except_create=True, except_alert=True):
+    try:
+        regExcel = pd.read_excel(dirExcel, keep_default_na=False)
+
+        if colnames != regExcel.columns.to_list() and except_alert:
+            if except_kill: raise ExcepcionArchivo(f"La cantidad de columnas no coincide, los datos pueden quedar corridos\nSe esparaba: {colnames}\nSe lee: {regExcel.columns.to_list()}\n")
+            else: 
+              print(f"La cantidad de columnas no coincide, los datos pueden quedar corridos\nSe esparaba: {colnames}\nSe lee: {regExcel.columns.to_list()}\n")
+              
+        return regExcel
+    
+    except FileNotFoundError as e:
+      if not except_create: raise ExcepcionArchivo("No se encontro el archivo")
+      else:
+        if except_alert: print("No se encontro el archivo, se creara uno nuevo...\n")
+
+    except BadZipFile as e:
+        print("El archivo dirExcel parece estar corrupto debido a un cierre inesperado al guardar\nVolviendo a crear el archivo...\n")
+        os.remove(dirExcel)
+
+    regExcel = pd.DataFrame(columns=[colnames])
+    regExcel.columns = colnames
+    regExcel.to_excel(dirExcel, index=False)
+    insertarFiltro(dirExcel, colnames)
+      
+    return regExcel
+
+#Excepcion al no encontrar en diccionario, indicar valor no encontrado
+def obtener_llave_por_valor(dic, valor):
+    for k, v in dic.items():
+        if v == valor:
+            return k
+    return None
+
+#Insertar filtro automaticamente al inicio de la columna
+def insertarFiltro(dirExcel, colnames):
+    wb = load_workbook(dirExcel)
+    ws = wb.active
+    ws.auto_filter.ref = f"A1:{chr(64+len(colnames))}{ws.max_row}"
+    wb.save(dirExcel)
+
+
+def FilaAgregarXLSX(dirExcel, valores_fila, colnames, except_kill=False, except_create=True):
+
+  regExcel = AbrirXLSX(dirExcel, colnames=colnames, except_kill=except_kill, except_create=except_create)
+
+  try:    
+    regExcel.loc[len(regExcel.index)] = valores_fila
+  
+  except ValueError as e:
+
+    if except_kill: 
+      raise ExcepcionArchivo("La cantidad de columnas no coincide")
+    else:
+      print(f"Error al guardar el archivo, la cantidad e columnas no coincide {e}")
+  
+  while True:
+      try:
+          regExcel.drop_duplicates().to_excel(dirExcel, index=False)
+          insertarFiltro(dirExcel, colnames)
+          break
+      
+      except PermissionError:
+          if except_kill: raise ExcepcionArchivo("Error de permisos, se abrio el archivo con otra aplicación, favor cerrar y presionar enter para continuar")
+          else:
+            notify("Error de permisos", "Se abrio el archivo con otra aplicación, favor cerrar y presionar enter para continuar")
+            input("Error de permisos, se abrio el archivo con otra aplicación, favor cerrar y presionar enter para continuar")
+
+
+def log_status(status_code, funcion_print):
+    match status_code:
+
+        case 200:
+            funcion_print("200 OK - No error, successful operation")
+        case 201:
+            funcion_print("201 Created - Successfully creating a resource")
+        case 202:
+            funcion_print("202 Accepted - The request was received")
+        case 204:
+            funcion_print("204 No Content - Request processed successfully, no response body required")
+        case 301:
+            funcion_print("301 Moved Permanently - Feature has moved")
+        case 304:
+            funcion_print("304 Not Modified - Resource has not been modified")
+        case 400:
+            funcion_print("400 Bad Request - Malformed syntax or a bad query")
+        case 401:
+            funcion_print("401 Unauthorized - Action requires user authentication")
+        case 403:
+            funcion_print("403 Forbidden - Authentication failed or invalid application ID")
+        case 404:
+            funcion_print("404 Not Found - Resource not found")
+        case 405:
+            funcion_print("405 Not Allowed - Method not allowed on this resource")
+        case 406:
+            funcion_print("406 Not Acceptable - Requested representation is not available for the resource")
+        case 408:
+            funcion_print("408 Request Timeout - The request expired")
+        case 410:
+            funcion_print("410 Gone - The URI used refers to a resource no longer available")
+        case 415:
+            funcion_print("415 Unsupported Media Type - Representation is not supported for the resource")
+        case 500:
+            funcion_print("500 Internal Server Error - Server encountered an unexpected condition")
+        case 501:
+            funcion_print("501 Not Implemented - The requested HTTP operation is not supported")
+        case _:
+            funcion_print(f"{status_code} - Código de estado no esperado")
