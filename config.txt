@@ -1,6 +1,6 @@
 # Variable del pais actual (no importan mayusculas ni tildes)
 # Chile - Perú - Colombia - México
-paisActual      :   Mexico
+paisActual      :   chile
 #
 #
 # URL principal donde la API accedera
@@ -11,25 +11,26 @@ api-url         :   https://hidrolab.mylimsweb.cloud/api/v2/
 ExcelObjetivo   :		C:\Users\Hidrolab\Documents\Automatizacion\Automatizacion-main\Registros Pendientes\RegistroAuxiliar.xlsx
 #
 #
-# Nombre de excel con muestras a crear (Buscar en directorio de script)
-ExcelEntrada    :   Copia de Hidrolab MTY _ Planilla de carga de muestras (WALMART).xlsx
-#
-#
-# COLUMNA EXCEL SALIDA PARA DEJAR NUEVAS MUESTRAS (Importan mayusculas)
+# COLUMNA EXCEL OBJETIVO PARA DEJAR NUEVAS MUESTRAS (Importan mayusculas)
 COL-std_id_muestra          :   ID MUESTRAS
 #
 #
+# Nombre de excel con muestras a crear (Buscar en directorio de script)
+ExcelEntrada    :   Formato Base planilla de carga - Biodiversa1.xlsx
+#
+#
 # Nombre hoja con Informacion de muestras
-HojaIM          :   Muestras
+HojaIM          :   Carga semana 17 #Muestras  
+#
 # COLUMNAS
-COL-indice_m                :   N° # ID de muestra
-COL-id_muestras             :   ID muestra # N° en Mylims
+COL-indice_m                :   ID de muestra
+COL-id_muestras             :   N° en Mylims	# Valor en archivo de salida
 COL-identificacion          :   Identificación de muestra
 COL-matriz                  :   Matriz
 COL-empresa                 :   Empresa
 COL-cuenta_relacionada      :   Cuenta Relacionada
 COL-motivo                  :   Motivo
-COL-cliente_solicitante     :   Cliente solicitante
+COL-cliente_solicitante     :   Cliente solicitante (en caso de ser consultora)
 COL-lugar_muestreo          :   Lugar de Muestreo
 COL-punto_muestreo          :   Punto de muestreo
 COL-direccion_muestreo      :   Dirección de muestreo
@@ -51,6 +52,7 @@ COL-tabla_comp              :   Tabla comparativa
 #
 # Nombre hoja con Análisis
 HojaA           :   Análisis
+#
 # COLUMNAS
 COL-indice_a                :   ID muestra
 COL-metodo_id               :   MetodoId

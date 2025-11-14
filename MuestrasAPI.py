@@ -49,31 +49,6 @@ try:
     MensajeInicial(file_name, funcion_print=eprint, config=config, funcion_log=logprint)
     eprint(f"[País Actual: {paisActual}]")
     
-    ExcelEntrada = os.path.join(wd,ExcelEntrada)
-    if not os.path.exists(ExcelEntrada):
-        print("Archivo Excel no encontrado, seleccionar...")
-        ExcelEntrada = filedialog.askopenfilename(
-            title="Selecciona el archivo excel 'Base de datos'",
-            initialdir=wd,
-            filetypes=[("Excel files", "*.xlsx *.xls")]
-        )
-        if not ExcelEntrada:  # si el usuario cierra sin seleccionar
-            input("No se seleccionó ningún archivo. Enter para salir...")
-            exit(1)
-    
-    #Comprobar excel de salida, volver a abrir al terminar
-    if ExcelObjetivo and not os.path.exists(ExcelObjetivo):
-        eprint(f"Excel para guardar muestras no encontrado!\n\tDirectorio: {ExcelObjetivo}")
-        ExcelObjetivo = ""
-    else:
-        eprint(f"[Guardando muestras en {os.path.basename(ExcelObjetivo)}]")
-
-    if not token:
-        input("No se encontro token de API. Enter para cerrar...")
-        exit(1)
-
-    eprint("[Leyendo Excel]")
-
     col_fmt = {
         "col-indice_m"              : config["COL-indice_m"].lower(),
         "col-id_muestras"           : config["COL-id_muestras"].lower(),
@@ -109,6 +84,37 @@ try:
 
         "col-std_id_muestra"        : config["COL-std_id_muestra"],
     }
+
+    ExcelEntrada = os.path.join(wd,ExcelEntrada)
+    if not os.path.exists(ExcelEntrada):
+        eprint("Archivo Excel no encontrado, seleccionar...")
+        ExcelEntrada = filedialog.askopenfilename(
+            title="Selecciona el archivo excel 'Base de datos'",
+            initialdir=wd,
+            filetypes=[("Excel files", "*.xlsx *.xls")]
+        )
+        if not ExcelEntrada:  # si el usuario cierra sin seleccionar
+            input("No se seleccionó ningún archivo. Enter para salir...")
+            exit(1)
+    
+    #Comprobar excel de salida, volver a abrir al terminar
+    if ExcelObjetivo:
+        if not os.path.exists(ExcelObjetivo):
+            eprint(f"Excel para guardar muestras no encontrado!\n\tDirectorio: {ExcelObjetivo}")
+            ExcelObjetivo = ""
+        else:
+            eprint(f"[Guardando muestras en {os.path.basename(ExcelObjetivo)}]")
+        
+            listaExcel = ListaMuestraXLSX(dirExcel=ExcelObjetivo, colnames=[col_fmt["col-std_id_muestra"]], colname=col_fmt["col-std_id_muestra"], except_kill=False, except_create=True)
+            
+            if listaExcel:
+                eprint(f"EXCEL CONTIENE {len(listaExcel)} MUESTRAS GUARDADAS, concatenando muestras a lista [ultimo elemento {listaExcel[-1]}]")    
+
+    if not token:
+        input("No se encontro token de API. Enter para cerrar...")
+        exit(1)
+
+    eprint("[Leyendo Excel]")
 
     try:
         #Leer dataframes con columnas en minusculas y filas con PK no vacía
@@ -148,7 +154,7 @@ try:
         sample_records = FormatoDF(informacion_muestras_df, col_fmt, paisActual, getdomain=APIdomain, gettoken=token, funcion_log=logprint, funcion_print=eprint)
 
     except KeyError as e:
-        valor = e.args[0][0]      
+        valor = e.args[0]
         llave = obtener_llave_por_valor(col_fmt, valor)
         if llave:
             input(f"Error columna de config '{llave}' ('{valor}') no encontrada, enter para cerrar...")
@@ -164,10 +170,14 @@ try:
     df_salida = informacion_muestras_df.copy()
     del df_salida["col-infos"]
 
-    for idx, record in enumerate(sample_records, start=1):
-        eprint(f"{idx}/{total_solicitudes}")
+    for idx, (id_muestra, record) in enumerate(sample_records, start=1):
+        eprint(f"{idx}/{total_solicitudes} -> procesando indice {id_muestra}")
 
         #Subida API
+        if "ERROR" in record:
+            eprint("Saltando Error")
+            continue
+
         data = json.loads(record)
         
         # eprint(f"=>{json.dumps(data, indent=4, ensure_ascii=False)}")
@@ -189,8 +199,8 @@ try:
         if ExcelObjetivo:
             FilaAgregarXLSX(ExcelObjetivo, n_muestra, colnames=[col_fmt["col-std_id_muestra"]], except_kill=False, except_create=True)
         
-        df_salida.loc[df_salida[col_fmt["col-id_muestras"]] == int(idx), col_fmt["col-id_muestras"]] = n_muestra
-        
+        df_salida.loc[df_salida[col_fmt["col-indice_m"]] == int(id_muestra), col_fmt["col-id_muestras"]] = n_muestra
+
     #AGREGAR VARIAS HOJAS
     df_salida.to_excel(os.path.join(wd, f"salida_{fecha}.xlsx"))
 

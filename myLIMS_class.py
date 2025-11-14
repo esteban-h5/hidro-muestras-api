@@ -3,7 +3,7 @@ from typing import Optional, List, Generic, TypeVar, Union
 from datetime import datetime, date
 from pydantic import BaseModel
 from decimal import Decimal
-import pandas as pd, json
+import pandas as pd, json, sys
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -41,13 +41,13 @@ class BaseIntModel(BaseModel):
         try:
             return super().model_validate(data, *args, **kwargs)
         except ValidationError as e:
-            print("\nERROR de validación en", cls.__name__)
-            print("Info:")
+            print(f"\nERROR de validación en {cls.__name__}", file=sys.stderr)
+            print("Info:", file=sys.stderr)
             try:
-                print(json.dumps(data, indent=4, ensure_ascii=False))
+                print(json.dumps(data, indent=4, ensure_ascii=False), file=sys.stderr)
             except Exception:
-                print("(no se pudo serializar el objeto recibido)")
-            print("\nDetalle del error:")
+                print("(no se pudo serializar el objeto recibido)", file=sys.stderr)
+            print("\nDetalle del error:", file=sys.stderr)
             raise
 
 class PageResult(BaseIntModel, Generic[T]):
@@ -81,16 +81,16 @@ class SampleSpecificationInsert(BaseIntModel):
     SpecificationId:        Optional[int]	
 
 class SampleInsert(BaseIntModel):
-    Identification:         str	
+    Identification:         str
     ControlIdentification:  Optional[str]	
     TakenDateTime:          Optional[date]	
-    SampleTypeId:           Optional[Union[str, int]]	#get_int
+    SampleTypeId:           Optional[int]	#get_int
     ServiceCenterId:        int	
     CollectionPointId:      Optional[int]	
-    PriceListId:            int 	
+    PriceListId:            int
     ConclusionTime:         Optional[int]	
     ConclusionTimeFixed:    bool	
-    AccountId:              Optional[Union[str, int]] #get_int
+    AccountId:              Optional[int] #get_int
     RelatedAccountId:       Optional[int]	
     SampleReasonId:         Optional[int]	
     ReferenceKey:           Optional[str]	
@@ -327,14 +327,15 @@ class SamplePublishTypeBasic(BaseIntModel):
     Identification: str
 
 class SpecificationBasic(BaseIntModel):
-    IdAux: int
-    Version: int
-    LastVersion: bool
-    Description: str
-    Active: bool
-    ControlPlan: bool
-    Id: int
-    Identification: str
+    IdAux: Optional[int] = None
+    Version: Optional[int] = None
+    LastVersion: Optional[bool] = None
+    Description: Optional[str] = None
+    Active: Optional[bool] = None
+    ControlPlan: Optional[bool] = None
+    Id: Optional[int] = None
+    Identification: Optional[str] = None
+
 
 class SampleTypeBasic(BaseIntModel):
     Prefix: str	
@@ -358,7 +359,7 @@ class AccountDetail(BaseIntModel):
     Color: Optional[str] = None
     EditionUser: Optional[UserBasic] = None	
     EditionDateTime: Optional[datetime] = None
-    Complement: str
+    Complement: Optional[Union[str, int]] = None
     ReferenceKey: Optional[str]
     AccountType: AccountTypeBasic	
     Active: Optional[bool] = None

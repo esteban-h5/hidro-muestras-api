@@ -13,14 +13,15 @@ from time import time
 
 ###############
 
-version_actual = "0.5.0"
-fecha_version = "miercoles 29 de octubre 2025"
+version_actual = "2.0.0"
+fecha_version = "viernes 14 de noviembre 2025"
 
 changelog = [
     "SampleTypeId y AccountID consultados en API, asociar estructura",
     "ID y casos de colombia",
     "Caso valores vacios y Eliminar atributos en caso de no existir",
     "Formatos columnas en config",
+    "id en indice de muestra, (idx)",
 ]
 
 ###############
@@ -117,7 +118,7 @@ def get_specification(identification: str, APIdomain, token, funcion_print=print
     respuesta = api_get(f"Specifications?$filter=Identification eq '{identification}' and Active eq true", APIdomain, token, PageResult[SampleTypeBasic])
 
     if respuesta.Count < 1:
-        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA TIPO DE MUESTRA {identification}")
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA LA ESPECIFICACION {identification}")
         empty_obj = SpecificationBasic(**{f: None for f in SpecificationBasic.model_fields})
         return empty_obj
 
@@ -125,6 +126,7 @@ def get_specification(identification: str, APIdomain, token, funcion_print=print
         funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
 
     return respuesta.Result[0]
+
 
 def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=print, funcion_log=print):
     sample_records = []
@@ -202,8 +204,8 @@ def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=
             SampleInfoInsert(DisplayValue=df[col_fmt["col-siralab"]],
                 InfoId=14566,Attribute=None,InfoGroupId=102),
 
-            SampleInfoInsert(DisplayValue=df[col_fmt["col-instrumento_ambiental"]],
-                InfoId=13097,Attribute=None,InfoGroupId=2),
+            # SampleInfoInsert(DisplayValue=df[col_fmt["col-instrumento_ambiental"]],
+                # InfoId=13097,Attribute=None,InfoGroupId=2),
 
             SampleInfoInsert(DisplayValue=df[col_fmt["col-tipo_muestreo"]],
                 InfoId=13145,Attribute=None,InfoGroupId=2),
@@ -275,29 +277,35 @@ def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=
     for idx, (_, muestra) in enumerate(muestras.iterrows(), start=1):
         try:
             
-            if muestra[col_fmt["col-empresa"]].isdigit():
-                account_id = int(muestra[col_fmt["col-empresa"]])
+            comp = str(muestra[col_fmt["col-empresa"]])
+            if comp == "nan": account_id = None
             else:
-                account_info    = get_account(muestra[col_fmt["col-empresa"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
-                account_id      = account_info.Id
+                if comp.isdigit(): 
+                    account_id = int(comp)
+                else:
+                    account_info    = get_account(comp, APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                    account_id      = account_info.Id
 
-
-            if muestra[col_fmt["col-matriz"]].isdigit():
-                sample_t_id = int(muestra[col_fmt["col-matriz"]])
+            comp = str(muestra[col_fmt["col-matriz"]])
+            if comp == "nan": sample_t_id = None
             else:
-                sample_type     = get_sampletype(muestra[col_fmt["col-matriz"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
-                sample_t_id     = sample_type.Id
+                if comp.isdigit():
+                    sample_t_id = int(comp)
+                else:
+                    sample_type     = get_sampletype(comp, APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                    sample_t_id     = sample_type.Id
 
-            #is float
-            if muestra[col_fmt["col-tabla_comp"]].isdigit():
-                spec_id = int(muestra[col_fmt["col-tabla_comp"]])
+            comp = str(muestra[col_fmt["col-tabla_comp"]])
+            if comp == "nan": spec_id = None
             else:
-                spec_type     = get_specification(muestra[col_fmt["col-tabla_comp"]], APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
-                spec_id     = spec_type.Id
+                if comp.isdigit():
+                    spec_id = int(comp)
+                else:
+                    spec_type   = get_specification(comp, APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                    spec_id     = spec_type.Id
 
 
             specification_record  = SampleSpecificationInsert( 
-                                        # Asociar ID en df_muestras para tabla maestro coparativa y obtener valor
                                         SpecificationId=spec_id
                                     )
 
@@ -326,12 +334,12 @@ def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=
                 Specifications=         specification_record
             )
 
-            sample_records.append(solicitud.model_dump_json())
+            sample_records.append([ muestra[col_fmt["col-indice_m"]], solicitud.model_dump_json()])
 
         except ValidationError as e:
-            funcion_print(f"Error para muestra {idx} de {total_muestras}")
+            funcion_print(f"Error para muestra {idx} de {total_muestras} {e.errors()}")
             funcion_log(f"-----------\n{e.json()}\n-----------\n")
-            sample_records.append({"ERROR":"ERROR"})
+            sample_records.append('ERROR')
 
     return sample_records
     
@@ -410,6 +418,19 @@ def AbrirXLSX(dirExcel, colnames, except_kill=True, except_create=True, except_a
     insertarFiltro(dirExcel, colnames)
       
     return regExcel
+
+
+def ListaMuestraXLSX(dirExcel, colname, colnames, except_kill=False, except_create=True, except_alert=False):
+    regExcel = AbrirXLSX(dirExcel, colnames=colnames, except_kill=except_kill, except_create=except_create, except_alert=except_alert)
+    try:
+      # return [str(_) if type(_)!=list else _[0] for _ in regExcel[colname].values.tolist()]
+      return [str(_).replace(" ","") for _ in regExcel[colname].values.tolist() if str(_).replace(" ","").isdigit()]
+    
+    except KeyError:
+      if except_kill: raise ExcepcionArchivo(f"Error al obtener lista, la columna {colname} no existe")
+      else: 
+        print(f"Error al obtener lista, la columna {colname} no existe")
+        return []
 
 #Excepcion al no encontrar en diccionario, indicar valor no encontrado
 def obtener_llave_por_valor(dic, valor):
