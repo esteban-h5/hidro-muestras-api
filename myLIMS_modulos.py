@@ -13,15 +13,11 @@ from time import time
 
 ###############
 
-version_actual = "2.0.0"
+version_actual = "2.0.1"
 fecha_version = "viernes 14 de noviembre 2025"
 
 changelog = [
-    "SampleTypeId y AccountID consultados en API, asociar estructura",
-    "ID y casos de colombia",
-    "Caso valores vacios y Eliminar atributos en caso de no existir",
-    "Formatos columnas en config",
-    "id en indice de muestra, (idx)",
+    "id de SampleReason motivo consultado en api",
 ]
 
 ###############
@@ -87,6 +83,18 @@ def api_post(endpoint, body, APIdomain, token, funcion_print=print):
         
     return out
 
+def get_samplereason(identification: str, APIdomain, token, funcion_print=print) -> PageResult[SampleReasonBasic]:
+    respuesta = api_get(f"samplereasons?$filter=Identification eq '{identification}' and Active eq true", APIdomain, token, PageResult[SampleReasonBasic])
+
+    if respuesta.Count < 1:
+        funcion_print(f"NO SE ENCONTRARON RESULTADOS PARA MOTIVO {identification}")
+        empty_obj = SampleReasonBasic(**{f: None for f in SampleReasonBasic.model_fields})
+        return empty_obj
+
+    if respuesta.Count > 1:
+        funcion_print(f"SE ENCONTRO MAS DE 1 RESULTADO\nSe encontro tambien: {' - '.join(_.Identification for _ in respuesta.Result[1:])}")
+
+    return respuesta.Result[0]
 
 def get_account(identification: str, APIdomain, token, funcion_print=print) -> PageResult[AccountDetail]:
     respuesta = api_get(f"Accounts?$filter=Identification eq '{identification}'", APIdomain, token, PageResult[AccountDetail])
@@ -277,6 +285,15 @@ def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=
     for idx, (_, muestra) in enumerate(muestras.iterrows(), start=1):
         try:
             
+            comp = str(muestra[col_fmt["col-motivo"]])
+            if comp == "nan": account_id = None
+            else:
+                if comp.isdigit(): 
+                    samplereason_id = int(comp)
+                else:
+                    samplereason_info    = get_samplereason(comp, APIdomain=getdomain, token=gettoken, funcion_print=funcion_print)
+                    samplereason_id      = samplereason_info.Id
+
             comp = str(muestra[col_fmt["col-empresa"]])
             if comp == "nan": account_id = None
             else:
@@ -321,7 +338,7 @@ def FormatoDF(muestras, col_fmt, paisActual, getdomain, gettoken, funcion_print=
                 ConclusionTimeFixed=    False,
                 AccountId=              account_id,
                 RelatedAccountId=       muestra[col_fmt["col-cuenta_relacionada"]],
-                SampleReasonId=         muestra[col_fmt["col-motivo"]],
+                SampleReasonId=         samplereason_id,
                 ReferenceKey=           None,
                 SyncPortal=             True,
                 Latitude=               None,

@@ -310,8 +310,8 @@ class SampleStatusHistoryBasic(BaseIntModel):
 
 class SampleReasonBasic(BaseIntModel):
     Active: Optional[bool] = None
-    Id: int
-    Identification: str
+    Id: Optional[int] = None
+    Identification: Optional[str] = None
 
 class SampleClassBasic(BaseIntModel):
     Id: int
